@@ -4,7 +4,7 @@ A desktop mesh editor for a mouse and keyboard. Open the standalone `Formwork.ht
 
 ## Modeling
 
-Start with the sample or choose **File > New project**. Click the project name to rename it.
+Start with the pocket rocket, choose **File > New project** for a blank grid, or open **File > Load sample** to try the rocket, lighthouse, sailboat, desk robot or film camera. Each sample has individually editable parts. Click the project name to rename it.
 
 Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System follows your device's appearance. In the same menu, choose a **Style**: **Glass** (the default) floats panels over the viewport, **Classic** uses the original docked layout, and **Studio** docks the tools on the left and fits more objects in the inspector. Your browser remembers both choices, not the project.
 
@@ -24,7 +24,9 @@ Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System fo
 
 **Save** writes a versioned `.formwork.json` file with editable solids and negatives, groups, visibility and colors. **File > Open project** reads this format. Older projects open with all parts as solids. The camera and undo history are not stored.
 
-**File > Import model** adds objects to the current project at their original coordinates. The visible imports are selected and framed. Undo removes the whole import. Import a `.formwork.json` file to keep its editable parts, groups and colors, or choose a mesh:
+New, Open and Load sample ask before replacing your model. Choose **Cancel** to keep working or save first. Your browser may also warn you before you leave or reload the page with unsaved edits.
+
+**File > Import model** adds objects to the current project at their original coordinates. If the project already has objects, Formwork asks before adding more. The visible imports are selected and framed. Undo removes the whole import. Import a `.formwork.json` file to keep its editable parts, groups and colors, or choose a mesh:
 
 - **STL** (binary or ASCII) and **OBJ** use millimetres and Z up. To include OBJ material colors, choose a ZIP with one OBJ and its MTL file (up to 64 MB uncompressed).
 - **GLB** uses metres and Y up. Formwork converts the model to millimetres and Z up. Use a self-contained file.

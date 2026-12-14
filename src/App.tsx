@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { Editor, styles, themes, tools, openMenu } from './editor/store'
 import { keyboard } from './editor/keyboard'
-import { rocket } from './model/example'
+import { pocketRocket } from './model/example'
 import { selected } from './model/commands'
 import type { Project } from './model/mesh'
 import { download, parseProject } from './io/files'
@@ -37,7 +37,7 @@ const hints = {
 export default function App() {
   const [editor] = useState(() =>
     new Editor(
-      rocket(),
+      pocketRocket.create(),
       themes.find((mode) => mode === document.documentElement.dataset.themeMode),
       styles.find((style) => style === document.documentElement.dataset.style),
     ),
@@ -86,10 +86,19 @@ export default function App() {
     compass = useRef<HTMLCanvasElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const model = useRef<HTMLInputElement>(null)
-  const save = useCallback(
-    () => download(editor.state.project.name + '.formwork.json', JSON.stringify(editor.state.project)),
-    [editor],
-  )
+  const save = useCallback(() => {
+    download(editor.state.project.name + '.formwork.json', JSON.stringify(editor.state.project))
+    editor.markSaved()
+  }, [editor])
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!editor.hasUnsavedChanges) return
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [editor])
   const open = () => file.current?.click()
   async function addModel(item: File) {
     const { project } = editor.state
@@ -97,6 +106,13 @@ export default function App() {
     try {
       const parts = await importModel(item)
       if (editor.state.project !== project) throw new Error('The project changed. Try again.')
+      if (
+        project.parts.length &&
+        !window.confirm(
+          `Import "${item.name}" into "${project.name}"? This adds objects to the current model. You can undo the import.`,
+        )
+      )
+        return
       editor.commit(
         selected(
           { ...project, parts: [...project.parts, ...parts] },
@@ -112,8 +128,17 @@ export default function App() {
       editor.update({ busy: undefined })
     }
   }
-  function load(next: Project) {
+  function load(next: Project, action: string) {
+    const { project } = editor.state
+    if (
+      (project.parts.length || project.name !== 'Untitled' || editor.hasUnsavedChanges) &&
+      !window.confirm(
+        `${action}? This will replace "${project.name}". Cancel to save your work first.`,
+      )
+    )
+      return
     editor.commit(selected(next, []))
+    editor.markSaved()
     editor.update({ drawNegative: false })
     editor.use('Select')
     viewport?.view('Home')
@@ -170,6 +195,8 @@ export default function App() {
           <button
             data-trigger
             title="File menu"
+            aria-haspopup="menu"
+            aria-expanded={menu?.type === 'file'}
             onClick={(e) => openMenu(editor, 'file', e.currentTarget)}
           >
             File
@@ -248,7 +275,7 @@ export default function App() {
             e.target.value = ''
             if (!item) return
             try {
-              load(parseProject(await item.text()))
+              load(parseProject(await item.text()), `Open "${item.name}"`)
             } catch (err) {
               editor.notify(`Open failed: ${err instanceof Error ? err.message : String(err)}`)
             }

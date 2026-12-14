@@ -46,9 +46,11 @@ export class Editor {
   private listeners = new Set<() => void>()
   private past: Edit[] = []
   private future: Edit[] = []
+  private saved = new WeakSet<Project>()
   private timer?: number
   state: State
   constructor(project: Project, theme: Theme = 'system', style: Style = 'glass') {
+    this.saved.add(project)
     this.state = {
       ...selected(project, project.parts.slice(0, 1)),
       tool: 'Select',
@@ -83,6 +85,12 @@ export class Editor {
   }
   get canRedo() {
     return this.future.length > 0
+  }
+  get hasUnsavedChanges() {
+    return !this.saved.has(this.state.project)
+  }
+  markSaved() {
+    this.saved.add(this.state.project)
   }
   commit(next: Edit, previous = this.edit) {
     if (next.project === previous.project) return
