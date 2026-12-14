@@ -8,6 +8,8 @@ export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
 export type Tool = (typeof tools)[number] | Primitive
 export const themes = ['system', 'light', 'dark'] as const
 export type Theme = (typeof themes)[number]
+export const styles = ['glass', 'classic'] as const
+export type Style = (typeof styles)[number]
 export type Menu = {
   x: number
   y: number
@@ -26,6 +28,7 @@ export function openMenu(editor: Editor, type: Menu['type'], el: HTMLElement, ab
 type State = Edit & {
   tool: Tool
   theme: Theme
+  style: Style
   drawNegative: boolean
   cutError?: string
   snap: number
@@ -45,11 +48,12 @@ export class Editor {
   private future: Edit[] = []
   private timer?: number
   state: State
-  constructor(project: Project, theme: Theme = 'system') {
+  constructor(project: Project, theme: Theme = 'system', style: Style = 'glass') {
     this.state = {
       ...selected(project, project.parts.slice(0, 1)),
       tool: 'Select',
       theme,
+      style,
       drawNegative: false,
       snap: 1,
       grid: true,

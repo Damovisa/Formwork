@@ -12,7 +12,7 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react'
-import { Editor, themes, tools, openMenu } from './editor/store'
+import { Editor, styles, themes, tools, openMenu } from './editor/store'
 import { keyboard } from './editor/keyboard'
 import { rocket } from './model/example'
 import { selected } from './model/commands'
@@ -36,13 +36,18 @@ const hints = {
 }
 export default function App() {
   const [editor] = useState(() =>
-    new Editor(rocket(), themes.find((mode) => mode === document.documentElement.dataset.themeMode)),
+    new Editor(
+      rocket(),
+      themes.find((mode) => mode === document.documentElement.dataset.themeMode),
+      styles.find((style) => style === document.documentElement.dataset.style),
+    ),
   )
   const {
     project,
     selection,
     tool,
     theme,
+    style,
     menu,
     drawNegative,
     cutError,
@@ -66,6 +71,10 @@ export default function App() {
     system.addEventListener('change', apply)
     return () => system.removeEventListener('change', apply)
   }, [theme])
+  useLayoutEffect(() => {
+    document.documentElement.dataset.style = style
+    current.current?.render()
+  }, [style])
   const viewport: Viewport = {
     view: (name) => current.current?.view(name),
     fit: () => current.current?.fit(),
@@ -193,7 +202,7 @@ export default function App() {
         <div className="grow" />
         <button
           data-trigger
-          title={`Theme: ${theme}`}
+          title={`Theme: ${theme}, ${style} style`}
           aria-haspopup="menu"
           aria-expanded={menu?.type === 'theme'}
           onClick={(e) => openMenu(editor, 'theme', e.currentTarget)}

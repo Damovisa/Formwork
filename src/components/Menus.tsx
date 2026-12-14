@@ -16,7 +16,7 @@ import {
 import { chosen } from '../model/commands'
 import { rocket } from '../model/example'
 import type { Project } from '../model/mesh'
-import { themes, type Editor } from '../editor/store'
+import { styles, themes, type Editor } from '../editor/store'
 import { exportModel, formats, type Format } from '../io/files'
 import { views, type View } from '../viewport/camera'
 import type { Viewport } from '../viewport/gestures'
@@ -62,6 +62,13 @@ export function Menus({
         <span>{label}</span>
       </button>
     )
+  }
+  function remember(key: string, value: string, label: string) {
+    try {
+      localStorage.setItem(key, value)
+    } catch {
+      editor.notify(`${label} changed, but this browser could not save it.`)
+    }
   }
   function item(label: string, action: () => void, icon?: ReactNode, disabled = false, detail?: string) {
     return (
@@ -169,15 +176,30 @@ export function Menus({
                 aria-checked={checked}
                 onClick={() => {
                   editor.update({ theme, menu: undefined })
-                  try {
-                    localStorage.setItem('formwork.theme', theme)
-                  } catch {
-                    editor.notify('Theme changed, but this browser could not save it.')
-                  }
+                  remember('formwork.theme', theme, 'Theme')
                 }}
               >
                 {checked ? <Check /> : <span />}
                 {theme[0].toUpperCase() + theme.slice(1)}
+              </button>
+            )
+          })}
+          <Separator />
+          <strong>Style</strong>
+          {styles.map((style) => {
+            const checked = editor.state.style === style
+            return (
+              <button
+                key={style}
+                role="menuitemradio"
+                aria-checked={checked}
+                onClick={() => {
+                  editor.update({ style, menu: undefined })
+                  remember('formwork.style', style, 'Style')
+                }}
+              >
+                {checked ? <Check /> : <span />}
+                {style[0].toUpperCase() + style.slice(1)}
               </button>
             )
           })}
