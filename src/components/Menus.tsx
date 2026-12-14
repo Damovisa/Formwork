@@ -1,20 +1,22 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
+  Boxes,
   Check,
+  ChevronRight,
   Combine,
   Copy,
   FileInput,
   FilePlus2,
   FolderOpen,
   Group,
-  Rocket,
   Save,
   Trash2,
   Ungroup,
   X,
 } from 'lucide-react'
 import { chosen } from '../model/commands'
-import { rocket } from '../model/example'
+import { samples } from '../model/example'
 import type { Project } from '../model/mesh'
 import { styles, themes, type Editor } from '../editor/store'
 import { exportModel, formats, type Format } from '../io/files'
@@ -22,6 +24,75 @@ import { views, type View } from '../viewport/camera'
 import type { Viewport } from '../viewport/gestures'
 import { Separator } from './ui/separator'
 import { Alignment } from './Alignment'
+
+function positionMenu(el: HTMLElement, x: number, y: number) {
+  el.style.left = Math.max(6, Math.min(x, innerWidth - el.offsetWidth - 8)) + 'px'
+  el.style.top = Math.max(6, Math.min(y, innerHeight - el.offsetHeight - 8)) + 'px'
+}
+
+function SampleMenu({ children }: { children: ReactNode }) {
+  const trigger = useRef<HTMLButtonElement>(null)
+  const flyout = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<number>(undefined)
+  const [mode, setMode] = useState<'hover' | 'focus'>()
+  useLayoutEffect(() => () => window.clearTimeout(closeTimer.current), [])
+  useLayoutEffect(() => {
+    const el = flyout.current
+    if (!el || !trigger.current) return
+    const rect = trigger.current.getBoundingClientRect()
+    const fitsRight = rect.right + el.offsetWidth <= innerWidth - 8
+    const fitsLeft = rect.left - el.offsetWidth >= 8
+    const x = !fitsRight && fitsLeft ? rect.left - el.offsetWidth : rect.right
+    const y = fitsRight || fitsLeft ? rect.top - 7 : rect.bottom
+    positionMenu(el, x, y)
+    if (mode === 'focus') el.querySelector('button')?.focus({ preventScroll: true })
+  }, [mode])
+  return (
+    <div
+      role="none"
+      onPointerEnter={() => window.clearTimeout(closeTimer.current)}
+      onPointerLeave={() => {
+        // Allow diagonal travel from the trigger to the last sample.
+        if (mode === 'hover') closeTimer.current = window.setTimeout(() => setMode(undefined), 350)
+      }}
+      onBlur={(e) => {
+        if (!flyout.current?.contains(e.relatedTarget) && e.relatedTarget !== trigger.current)
+          setMode(undefined)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' && e.target === trigger.current) {
+          e.preventDefault()
+          setMode('focus')
+        } else if (mode && (e.key === 'ArrowLeft' || e.key === 'Escape')) {
+          e.preventDefault()
+          e.stopPropagation()
+          setMode(undefined)
+          trigger.current?.focus()
+        }
+      }}
+    >
+      <button
+        ref={trigger}
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={!!mode}
+        onPointerEnter={() => setMode((current) => current ?? 'hover')}
+        onClick={() => setMode('focus')}
+      >
+        <Boxes />
+        <span className="grow">Load sample</span>
+        <ChevronRight size={15} />
+      </button>
+      {mode &&
+        createPortal(
+          <div ref={flyout} role="menu" aria-label="Load sample" className="menu floating">
+            {children}
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}
 
 export function Menus({
   editor,
@@ -33,7 +104,7 @@ export function Menus({
 }: {
   editor: Editor
   viewport?: Viewport
-  load: (p: Project) => void
+  load: (project: Project, action: string) => void
   save: () => void
   open: () => void
   importModel: () => void
@@ -43,9 +114,7 @@ export function Menus({
   useLayoutEffect(() => {
     if (!menu || !ref.current) return
     const el = ref.current
-    el.style.left = Math.max(6, Math.min(menu.x, innerWidth - el.offsetWidth - 8)) + 'px'
-    const top = menu.above ? menu.y - el.offsetHeight : menu.y
-    el.style.top = Math.max(6, Math.min(top, innerHeight - el.offsetHeight - 8)) + 'px'
+    positionMenu(el, menu.x, menu.above ? menu.y - el.offsetHeight : menu.y)
     el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
   }, [menu])
   if (!menu) return null
@@ -95,9 +164,11 @@ export function Menus({
       className="menu floating"
       ref={ref}
       onKeyDown={(e) => {
+        if (e.key === ' ') e.stopPropagation()
         if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
         e.preventDefault()
-        const buttons = Array.from(e.currentTarget.querySelectorAll('button:not(:disabled)'))
+        const activeMenu = document.activeElement?.closest('[role="menu"]') ?? e.currentTarget
+        const buttons = Array.from(activeMenu.querySelectorAll('button:not(:disabled)'))
         const index = buttons.indexOf(document.activeElement!)
         const next = buttons[(index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]
         if (next instanceof HTMLElement) next.focus()
@@ -105,7 +176,11 @@ export function Menus({
     >
       {menu.type === 'file' && (
         <>
-          {item('New project', () => load({ version: 1, name: 'Untitled', parts: [] }), <FilePlus2 />)}
+          {item(
+            'New project',
+            () => load({ version: 1, name: 'Untitled', parts: [] }, 'Start a new project'),
+            <FilePlus2 />,
+          )}
           {item('Open project', open, <FolderOpen />)}
           {item('Save project', save, <Save />)}
           <Separator />
@@ -116,7 +191,9 @@ export function Menus({
             !!editor.state.busy,
             'STL, OBJ, ZIP, GLB or Formwork',
           )}
-          {item('Load sample rocket', () => load(rocket()), <Rocket />)}
+          <SampleMenu>
+            {samples.map(({ name, create }) => item(name, () => load(create(), `Load "${name}"`)))}
+          </SampleMenu>
         </>
       )}
       {menu.type === 'object' && (

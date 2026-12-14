@@ -4,6 +4,7 @@ import Module from 'manifold-3d'
 import { Vector2, Vector3 } from 'three'
 import { strFromU8, unzipSync } from 'fflate'
 import { primitive } from '../src/model/primitives'
+import { samples } from '../src/model/example'
 import { bounds, dimensions, faceColor, primitives, triangles, vec, type Part } from '../src/model/mesh'
 import { align, alignments, matchSize, move, selected } from '../src/model/commands'
 import { cutParts, union } from '../src/model/union'
@@ -179,17 +180,45 @@ test('changing a solid to a negative is reversible and survives save, import and
   assert.equal(editor.state.project.parts[2].negative, false)
   assert.equal(editor.state.project.parts[0].negative, true)
 })
+function assertSolid(p: Part) {
+  const edges = new Set<string>()
+  for (const { indices } of triangles(p))
+    indices.forEach((i, n) => {
+      const j = indices[(n + 1) % 3]
+      if (!edges.delete(`${j},${i}`)) edges.add(`${i},${j}`)
+    })
+  assert.equal(edges.size, 0, p.name)
+  assert.ok(volume(p) > 0, p.name)
+}
+test('samples reopen as editable solids and each load creates fresh parts', () => {
+  for (const sample of samples) {
+    const model = parseProject(JSON.stringify(sample.create()))
+    const reloaded = sample.create()
+    assert.ok(model.parts.length > 1, model.name)
+    assert.equal(bounds(model.parts).box.min.z, 0, model.name)
+    for (const part of model.parts) {
+      assertSolid(part)
+      assert.ok(!reloaded.parts.some((other) => other.id === part.id))
+    }
+  }
+})
+test('unsaved changes follow snapshots across save, undo and redo', () => {
+  const editor = new Editor(project)
+  assert.equal(editor.hasUnsavedChanges, false)
+  editor.action('Duplicate')
+  assert.equal(editor.hasUnsavedChanges, true)
+  editor.markSaved()
+  editor.action('Delete')
+  assert.equal(editor.hasUnsavedChanges, true)
+  editor.history()
+  assert.equal(editor.hasUnsavedChanges, false)
+  editor.history(true)
+  assert.equal(editor.hasUnsavedChanges, true)
+})
 test('primitives are closed, outward facing and honor all three dimensions', () => {
   for (const kind of primitives) {
     const p = primitive(kind, [0, 0, 0], [10, 20, 30], '#445566')
-    const edges = new Set<string>()
-    for (const { indices } of triangles(p))
-      indices.forEach((i, n) => {
-        const j = indices[(n + 1) % 3]
-        if (!edges.delete(`${j},${i}`)) edges.add(`${i},${j}`)
-      })
-    assert.equal(edges.size, 0, kind)
-    assert.ok(volume(p) > 0, kind)
+    assertSolid(p)
     assert.deepEqual(bounds([p]).size.toArray().map(Math.round), [10, 20, 30], kind)
   }
 })

@@ -689,6 +689,7 @@ dialog p {
   font-size: 13px;
 }
 .menu button:enabled:hover,
+.menu button[aria-expanded='true'],
 .menu button:focus-visible {
   background: var(--cp-accent-soft);
   color: var(--cp-accent);
