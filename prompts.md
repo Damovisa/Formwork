@@ -74,3 +74,10 @@ The user requested a PR.
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-14 - Fix the GitHub Actions build
+
+Fix the failing GitHub Actions job "build"
+Analyze the Actions logs, identify the root cause of the failure, and implement a fix.
+Check run ID: 151346172981
+Job URL: https://github.com/Damovisa/Formwork/actions/runs/49197280050/job/151346172981
