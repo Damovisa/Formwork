@@ -94,3 +94,9 @@ The user requested a PR.
 ## 2026-12-14 - Explore alternative UI styles
 
 Can you investigate a few other visual styles for the application? The actual 3D models being created are fine, but I would like screenshots (or mockups) of 3 alternative UI styles. Don't change any of the actual code though.
+
+## 2026-12-14 - Refine the glass style
+
+I like glass, but can you make the corners a little less round?
+
+Also, can you show me what that would look like in dark mode?
