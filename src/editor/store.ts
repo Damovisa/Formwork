@@ -8,7 +8,7 @@ export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
 export type Tool = (typeof tools)[number] | Primitive
 export const themes = ['system', 'light', 'dark'] as const
 export type Theme = (typeof themes)[number]
-export const styles = ['glass', 'classic'] as const
+export const styles = ['glass', 'classic', 'studio'] as const
 export type Style = (typeof styles)[number]
 export type Menu = {
   x: number

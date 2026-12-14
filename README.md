@@ -6,7 +6,7 @@ A desktop mesh editor for a mouse and keyboard. Open the standalone `Formwork.ht
 
 Start with the sample or choose **File > New project**. Click the project name to rename it.
 
-Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System follows your device's appearance. The same menu has **Style**: **Glass** (the default) shows floating panels over a full-window viewport, and **Classic** uses the original docked layout. Your browser remembers both choices, not the project.
+Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System follows your device's appearance. In the same menu, choose a **Style**: **Glass** (the default) floats panels over the viewport, **Classic** uses the original docked layout, and **Studio** docks the tools on the left and fits more objects in the inspector. Your browser remembers both choices, not the project.
 
 - Pick a shape and drag its footprint on the grid. Hold **Shift** to make X, Y and Z all match the longer side of the footprint. Otherwise, the third dimension starts at the smaller footprint dimension (thinner for a torus). A click places a default shape. Set exact dimensions in **Size**.
 - Turn on **Negative** beside the shapes to draw cuts. Turn it off to draw solids again. To change an existing part, select it and choose **Solid** or **Negative** in **Properties**.
