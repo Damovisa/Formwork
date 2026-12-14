@@ -81,3 +81,12 @@ Fix the failing GitHub Actions job "build"
 Analyze the Actions logs, identify the root cause of the failure, and implement a fix.
 Check run ID: 151346172981
 Job URL: https://github.com/Damovisa/Formwork/actions/runs/49197280050/job/151346172981
+
+## 2026-12-14 - Toggle negative shape outlines
+
+Can you add an option to toggle the blue dashed outline for negative shapes? I still want to see the cutout, just not the outline.
+
+## 2026-12-14 - Open a pull request for negative shape outlines
+
+The user likes the state of the code.
+The user requested a PR.

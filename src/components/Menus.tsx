@@ -38,17 +38,31 @@ export function Menus({
   open: () => void
   importModel: () => void
 }) {
-  const { menu, grid, planes, snap, project } = editor.state
+  const { menu, snap, project } = editor.state
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!menu || !ref.current) return
     const el = ref.current
     el.style.left = Math.max(6, Math.min(menu.x, innerWidth - el.offsetWidth - 8)) + 'px'
-    el.style.top = Math.max(6, Math.min(menu.y, innerHeight - el.offsetHeight - 8)) + 'px'
+    const top = menu.above ? menu.y - el.offsetHeight : menu.y
+    el.style.top = Math.max(6, Math.min(top, innerHeight - el.offsetHeight - 8)) + 'px'
     el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
   }, [menu])
   if (!menu) return null
   const parts = chosen(editor.edit)
+  function toggle(label: string, setting: 'grid' | 'planes' | 'negativeOutlines') {
+    const checked = editor.state[setting]
+    return (
+      <button
+        role="menuitemcheckbox"
+        aria-checked={checked}
+        onClick={() => editor.update({ menu: undefined, [setting]: !checked })}
+      >
+        {checked ? <Check /> : <span />}
+        <span>{label}</span>
+      </button>
+    )
+  }
   function item(label: string, action: () => void, icon?: ReactNode, disabled = false, detail?: string) {
     return (
       <button
@@ -145,12 +159,9 @@ export function Menus({
         (Object.keys(views) as View[]).map((name) => item(name, () => viewport?.view(name)))}
       {menu.type === 'grid' && (
         <>
-          {item('Grid', () => editor.update({ grid: !grid }), grid ? <Check /> : <span />)}
-          {item(
-            'Origin planes',
-            () => editor.update({ planes: !planes }),
-            planes ? <Check /> : <span />,
-          )}
+          {toggle('Grid', 'grid')}
+          {toggle('Origin planes', 'planes')}
+          {toggle('Negative outlines', 'negativeOutlines')}
           <Separator />
           {[0.5, 1, 5, 10].map((n) =>
             item(`Snap to ${n} mm`, () => editor.update({ snap: n }), snap === n ? <Check /> : <span />),
@@ -179,8 +190,9 @@ export function Help({ close }: { close: () => void }) {
       </p>
       <p>
         Turn on Negative beside the shapes to draw cuts, or switch a part to Negative in Properties.
-        Drag its dashed outline to move it. Hide it to turn off the cut. Save keeps negatives editable;
-        export includes only the cut solids.
+        Drag its dashed outline to move it. Turn off Negative outlines in Grid settings to keep the cut
+        without the outline. Hide the negative in Objects to turn off the cut. Save keeps negatives
+        editable; export includes only the cut solids.
       </p>
       <p>
         Drag an object along the grid. In Move, Rotate, or Scale, drag an axis handle to work in one
