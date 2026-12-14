@@ -49,6 +49,8 @@ pnpm dev
 
 Run `pnpm test` for focused model and file tests, `pnpm lint` for code checks and `pnpm build` for the type-checked offline `dist/index.html`. Vite embeds the renderer and Manifold WebAssembly; the final build step includes third-party notices in the HTML.
 
+Every push to `main`, including a merged pull request, runs the [Pages workflow](.github/workflows/pages.yml). It builds Formwork and publishes `dist/` to [GitHub Pages](https://damovisa.github.io/Formwork/).
+
 ## Structure
 
 - `src/model/mesh.ts` defines the serializable project schema. Parts store shared vertices in world-space millimetres, indexed polygon faces and sparse face colors. The viewport and exporters use the same triangulation.
