@@ -7,6 +7,8 @@ A desktop mesh editor for a mouse and keyboard. Open the standalone `Formwork.ht
 Start with the sample or choose **File > New project**. Click the project name to rename it.
 
 - Pick a shape and drag its footprint on the grid. A click places a default shape. The third dimension starts at the smaller footprint dimension (thinner for a torus). Set exact dimensions in **Size**.
+- Turn on **Negative** beside the shapes to draw cuts. Turn it off to draw solids again. To change an existing part, select it and choose **Solid** or **Negative** in **Properties**.
+- A negative cuts every visible solid it overlaps, regardless of group or creation order. Drag its light blue dashed outline or select it in **Objects** to move or resize it. Hide the negative to turn off the cut. Cut walls use the solid's object color.
 - With snapping on, hover over a vertex until a dot appears. Click or drag from it to start the new shape at that exact point, even above the grid. A pyramid starts at a base corner, a cylinder at its rim and a sphere at its bottom pole. Hold Alt/Option before starting to bypass the vertex.
 - Drag empty space to orbit, hold Space and drag to pan, and scroll to zoom. Click the axis indicator or use **View** for a standard direction. **Home** frames the scene. **F** frames the selection.
 - Click a part to select it. Shift-click more parts in the scene or object list. Move along the grid by dragging a part. Use **Move**, **Rotate**, or **Scale** and drag a colored handle to work along one axis. Position and size use the world-aligned bounding box. Rotate by an exact angle in the inspector.
@@ -17,16 +19,16 @@ Start with the sample or choose **File > New project**. Click the project name t
 
 ## Files and units
 
-**Save** writes a versioned `.formwork.json` file with all parts, groups, visibility and colors. **File > Open project** reads this format. The camera and undo history are not stored.
+**Save** writes a versioned `.formwork.json` file with editable solids and negatives, groups, visibility and colors. **File > Open project** reads this format. Older projects open with all parts as solids. The camera and undo history are not stored.
 
 **File > Import model** adds objects to the current project at their original coordinates. The visible imports are selected and framed. Undo removes the whole import. Import a `.formwork.json` file to keep its editable parts, groups and colors, or choose a mesh:
 
 - **STL** (binary or ASCII) and **OBJ** use millimetres and Z up. To include OBJ material colors, choose a ZIP with one OBJ and its MTL file (up to 64 MB uncompressed).
 - **GLB** uses metres and Y up. Formwork converts the model to millimetres and Z up. Use a self-contained file.
 
-Meshes import as editable triangles. Vertex colors are averaged per face. Textures and animations aren't imported. Open surfaces can be edited but aren't suitable for solid unions.
+Meshes import as editable triangles. Vertex colors are averaged per face. Textures and animations aren't imported. Open surfaces can be edited, but cuts and unions require closed solids.
 
-**Export** includes visible parts only. Export is not a replacement for saving an editable project.
+**Export** applies visible negatives to each visible solid. It leaves out the negatives, their outlines and any parts cut away completely. Save a project to keep the cuts editable.
 
 | Format | Coordinates | Contents |
 | --- | --- | --- |

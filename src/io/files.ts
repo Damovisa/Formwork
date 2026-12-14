@@ -4,6 +4,8 @@ import { STLExporter } from 'three/addons/exporters/STLExporter.js'
 import { strToU8, zipSync } from 'fflate'
 import { faceColor, projectSchema, triangles, type Part, type Project } from '../model/mesh'
 import { geometry } from '../model/geometry'
+import { cutParts } from '../model/union'
+import { loadKernel } from '../editor/wasm'
 
 export const formats = {
   stl: '3D printing, millimetres, no color',
@@ -48,8 +50,11 @@ export function objArchive(parts: Part[]) {
   return zipSync({ 'model.obj': strToU8(lines.join('\n') + '\n'), 'model.mtl': strToU8(mtl.join('\n')) })
 }
 export async function exportModel(project: Project, format: Format) {
-  const parts = project.parts.filter((p) => !p.hidden)
-  if (!parts.length) throw new Error('Show at least one object to export.')
+  const visible = project.parts.filter((p) => !p.hidden)
+  const parts = visible.some((p) => p.negative)
+    ? cutParts(await loadKernel(), visible).map((s) => s.mesh)
+    : visible
+  if (!parts.length) throw new Error('No visible solid remains to export.')
   if (format === 'obj') return download(project.name + '.zip', objArchive(parts).slice().buffer)
   const scene = new Group(),
     material = new MeshStandardMaterial({ vertexColors: true })

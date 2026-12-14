@@ -169,7 +169,7 @@ export function attach(editor: Editor, layers: Canvases) {
     if (!hit) return
     const vertex = hit.part.vertices[hit.index]
     const v = vec(vertex)
-    const surface = renderer.pick(cam.screen(v))
+    const surface = renderer.pickSurface(cam.screen(v))
     if (surface && v.sub(surface.point).dot(cam.camera.getWorldDirection(new Vector3())) > 0.0001)
       return
     return vertex
@@ -221,7 +221,10 @@ export function attach(editor: Editor, layers: Canvases) {
       }
       const hit = renderer.pick(start)
       if (!hit) return begin(e.shiftKey ? 'pan' : 'orbit')
-      if (tool === 'Face') return editor.select(hit.part, false, hit.face)
+      if (tool === 'Face') {
+        if (hit.face === undefined) return editor.notify('Cut walls use the object color.')
+        return editor.select(hit.part, false, hit.face)
+      }
       if (tool === 'Vertex') return editor.select(hit.part)
       if (e.shiftKey || e.metaKey) return editor.select(hit.part, true)
       if (!editor.state.selection.ids.includes(hit.part.id)) editor.select(hit.part)
@@ -234,6 +237,7 @@ export function attach(editor: Editor, layers: Canvases) {
     const delta = point.clone().sub(start)
     if (shape) {
       const part = drawShape(cam, shape, start, point, step, d.anchor)
+      if (editor.state.drawNegative) part.negative = true
       part.name = `${shape} ${edit.project.parts.filter((p) => p.kind === shape).length + 1}`
       return append(edit, [part])
     }

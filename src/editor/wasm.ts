@@ -1,7 +1,14 @@
-import Module from 'manifold-3d'
-import binary from 'manifold-3d/manifold.wasm?url'
+import type { ManifoldToplevel } from 'manifold-3d'
 
-export const kernel = Module({ locateFile: () => binary }).then((api) => {
+let kernel: Promise<ManifoldToplevel> | undefined
+export function loadKernel() {
+  return (kernel ??= start())
+}
+
+async function start() {
+  const { default: Module } = await import('manifold-3d')
+  const { default: binary } = await import('manifold-3d/manifold.wasm?url')
+  const api = await Module({ locateFile: () => binary })
   api.setup()
   return api
-})
+}

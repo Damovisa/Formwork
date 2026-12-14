@@ -19,6 +19,7 @@ const part = z
     color,
     paint: z.record(z.string(), color),
     hidden: z.boolean(),
+    negative: z.boolean().optional(),
     group: z.string().optional(),
   })
   .refine(

@@ -28,6 +28,8 @@ export default function App() {
     project,
     selection,
     tool,
+    drawNegative,
+    cutError,
     message,
     help,
     busy,
@@ -74,6 +76,7 @@ export default function App() {
   }
   function load(next: Project) {
     editor.commit(selected(next, []))
+    editor.update({ drawNegative: false })
     editor.use('Select')
     viewport?.view('Home')
   }
@@ -230,12 +233,13 @@ export default function App() {
               </button>
             </div>
           </div>
-          {(error || busy || message || !hint) && (
+          {(error || busy || message || cutError || !hint) && (
             <div role="status" className="notice floating">
               {error ||
                 busy ||
                 message ||
-                `Drag to draw a ${tool.toLowerCase()}. Hold Alt for free sizing.`}
+                cutError ||
+                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Alt for free sizing.`}
             </div>
           )}
         </div>
