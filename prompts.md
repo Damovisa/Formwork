@@ -165,3 +165,8 @@ Can you check the confirmations don't prevent loading or new or any of those thi
 ## 2026-12-14 - Apply the confirmation fix on a new branch
 
 Can you apply that fix to a new branch off main?
+
+## 2026-12-14 - Open a pull request for in-app confirmations
+
+The user likes the state of the code.
+The user requested a PR.
