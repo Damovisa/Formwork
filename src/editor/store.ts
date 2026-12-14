@@ -6,11 +6,13 @@ import { union } from '../model/union'
 export const tools = ['Select', 'Move', 'Rotate', 'Scale', 'Vertex', 'Face', 'Pan'] as const
 export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
 export type Tool = (typeof tools)[number] | Primitive
+export const themes = ['system', 'light', 'dark'] as const
+export type Theme = (typeof themes)[number]
 export type Menu = {
   x: number
   y: number
   above?: boolean
-  type: 'object' | 'file' | 'export' | 'view' | 'grid'
+  type: 'object' | 'file' | 'export' | 'view' | 'grid' | 'theme'
 }
 export function openMenu(editor: Editor, type: Menu['type'], el: HTMLElement, above = false) {
   const rect = el.getBoundingClientRect()
@@ -23,6 +25,7 @@ export function openMenu(editor: Editor, type: Menu['type'], el: HTMLElement, ab
 }
 type State = Edit & {
   tool: Tool
+  theme: Theme
   drawNegative: boolean
   cutError?: string
   snap: number
@@ -42,10 +45,11 @@ export class Editor {
   private future: Edit[] = []
   private timer?: number
   state: State
-  constructor(project: Project) {
+  constructor(project: Project, theme: Theme = 'system') {
     this.state = {
       ...selected(project, project.parts.slice(0, 1)),
       tool: 'Select',
+      theme,
       drawNegative: false,
       snap: 1,
       grid: true,

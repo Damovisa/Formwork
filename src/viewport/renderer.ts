@@ -51,7 +51,7 @@ export class Renderer {
   private surfaces: Surface[] = []
   private kernel?: Awaited<ReturnType<typeof loadKernel>>
   private material = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.76 })
-  private outline = new MeshBasicMaterial({ side: BackSide, color: theme('accent') })
+  private outline = new MeshBasicMaterial({ side: BackSide })
   private sun = new DirectionalLight(0xffffff, 2.15)
   private ground = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.14 }))
   private editor: Editor
@@ -161,6 +161,7 @@ export class Renderer {
   }
   draw(anchor?: Point) {
     const { editor, cam, layers, dpr } = this
+    this.outline.color.set(theme('accent'))
     cam.update()
     const parts = this.visible
     this.evaluate(parts)

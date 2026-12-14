@@ -16,7 +16,7 @@ import {
 import { chosen } from '../model/commands'
 import { rocket } from '../model/example'
 import type { Project } from '../model/mesh'
-import type { Editor } from '../editor/store'
+import { themes, type Editor } from '../editor/store'
 import { exportModel, formats, type Format } from '../io/files'
 import { views, type View } from '../viewport/camera'
 import type { Viewport } from '../viewport/gestures'
@@ -157,6 +157,32 @@ export function Menus({
       )}
       {menu.type === 'view' &&
         (Object.keys(views) as View[]).map((name) => item(name, () => viewport?.view(name)))}
+      {menu.type === 'theme' && (
+        <>
+          <strong>Theme</strong>
+          {themes.map((theme) => {
+            const checked = editor.state.theme === theme
+            return (
+              <button
+                key={theme}
+                role="menuitemradio"
+                aria-checked={checked}
+                onClick={() => {
+                  editor.update({ theme, menu: undefined })
+                  try {
+                    localStorage.setItem('formwork.theme', theme)
+                  } catch {
+                    editor.notify('Theme changed, but this browser could not save it.')
+                  }
+                }}
+              >
+                {checked ? <Check /> : <span />}
+                {theme[0].toUpperCase() + theme.slice(1)}
+              </button>
+            )
+          })}
+        </>
+      )}
       {menu.type === 'grid' && (
         <>
           {toggle('Grid', 'grid')}

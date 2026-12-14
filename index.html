@@ -4,10 +4,21 @@
     <meta charset="UTF-8" />
     <script>
       (() => {
-        const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
-        const theme =
-          param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
+        const modes = ["system", "light", "dark"];
+        let mode = new URLSearchParams(location.search).get("clawpilotTheme");
+        if (!modes.includes(mode)) {
+          try {
+            mode = localStorage.getItem("formwork.theme");
+          } catch (error) {
+            console.warn("Cannot read the saved theme.", error);
+          }
+        }
+        if (!modes.includes(mode)) mode = "system";
+        const root = document.documentElement;
+        root.dataset.themeMode = mode;
+        root.dataset.theme = mode === "system"
+          ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+          : mode;
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

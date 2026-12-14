@@ -98,3 +98,11 @@ Add holding shift while creating the shape to make it equal on all sides. i.e. m
 ## 2026-12-14 - Commit equal shapes
 
 commit with "hold shift for equal shapes"
+
+## 2026-12-14 - Theme switcher
+
+Add a toggle for dark mode / light mode / system
+
+## 2026-12-14 - Commit the theme switcher
+
+when done, commit with an appropriate message

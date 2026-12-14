@@ -378,6 +378,7 @@ export function attach(editor: Editor, layers: Canvases) {
     view,
     fit,
     zoom,
+    render,
     drawing: () => !!drag,
     destroy() {
       events.abort()
