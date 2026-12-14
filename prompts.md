@@ -115,3 +115,28 @@ After the commit, add a feature to match X, Y, and Z between two objects. Very s
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-14 - Explore alternative UI styles
+
+Can you investigate a few other visual styles for the application? The actual 3D models being created are fine, but I would like screenshots (or mockups) of 3 alternative UI styles. Don't change any of the actual code though.
+
+## 2026-12-14 - Refine the glass style
+
+I like glass, but can you make the corners a little less round?
+
+Also, can you show me what that would look like in dark mode?
+
+## 2026-12-14 - Tighten glass corners further
+
+Can you update for even smaller radius (like 5px for panels?)
+
+## 2026-12-14 - Add the glass theme
+
+When done, can you pull changes from main, then add the new glass theme as a selectable option that's on by default?
+
+Put it in the same place as the light/dark mode selection menu at the top.
+
+## 2026-12-14 - Open a pull request for the glass style
+
+The user likes the state of the code.
+The user requested a PR.

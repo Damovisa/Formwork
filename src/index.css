@@ -909,3 +909,227 @@ dd {
     gap: 0;
   }
 }
+/* Glass style: full-bleed viewport with floating frosted panels. */
+html[data-style='glass'] {
+  --r-panel: 5px;
+  --r-control: 4px;
+  --cp-bg: #eef0fb;
+  --cp-surface: rgba(255, 255, 255, 0.62);
+  --cp-surface-soft: rgba(255, 255, 255, 0.55);
+  --cp-border: rgba(80, 70, 140, 0.14);
+  --cp-text: #231f3a;
+  --cp-text-muted: #9993b8;
+  --cp-text-soft: #6c6790;
+  --cp-accent: #6a55f5;
+  --cp-accent-hover: #5a45e8;
+  --cp-accent-soft: rgba(106, 85, 245, 0.12);
+  --cp-accent-fg: #ffffff;
+  --cp-highlight: rgba(106, 85, 245, 0.14);
+  --cp-panel-strong: rgba(255, 255, 255, 0.7);
+  --cp-negative: #2bb3c9;
+  --cp-shadow: 0 20px 50px rgba(60, 40, 140, 0.18);
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-solid: rgba(255, 255, 255, 0.9);
+  --glass-edge: rgba(255, 255, 255, 0.8);
+  --glass-shadow: 0 10px 30px rgba(60, 40, 140, 0.12), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  --glass-field: rgba(255, 255, 255, 0.6);
+  --glass-switch: rgba(80, 70, 140, 0.07);
+  --glass-primary: linear-gradient(135deg, #7b61ff, #5a45e8);
+  --glass-primary-shadow: 0 6px 16px rgba(106, 85, 245, 0.35);
+  --glass-backdrop:
+    radial-gradient(circle at 15% 20%, #ffe9e0 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, #dfe9ff 0%, transparent 50%),
+    linear-gradient(160deg, #f6f1ff, #eef3fb);
+}
+html[data-style='glass'][data-theme='dark'] {
+  --cp-bg: #14121f;
+  --cp-surface: rgba(30, 27, 46, 0.6);
+  --cp-surface-soft: rgba(255, 255, 255, 0.06);
+  --cp-border: rgba(255, 255, 255, 0.09);
+  --cp-text: #ecebf5;
+  --cp-text-muted: #5f5a7d;
+  --cp-text-soft: #a29dbf;
+  --cp-accent: #9d8cff;
+  --cp-accent-hover: #b2a5ff;
+  --cp-accent-soft: rgba(157, 140, 255, 0.16);
+  --cp-accent-fg: #14121f;
+  --cp-highlight: rgba(157, 140, 255, 0.18);
+  --cp-panel-strong: rgba(30, 27, 46, 0.8);
+  --cp-negative: #5fd6e8;
+  --cp-danger: #ff7b7b;
+  --cp-success: #5fe39a;
+  --cp-link: #6cb4ff;
+  --cp-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --glass: rgba(28, 25, 44, 0.55);
+  --glass-solid: rgba(28, 25, 44, 0.92);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  --glass-field: rgba(0, 0, 0, 0.22);
+  --glass-switch: rgba(0, 0, 0, 0.25);
+  --glass-primary: linear-gradient(135deg, #8f7bff, #6a55f5);
+  --glass-primary-shadow: 0 6px 18px rgba(106, 85, 245, 0.45);
+  --glass-backdrop:
+    radial-gradient(circle at 15% 20%, rgba(120, 70, 200, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(40, 90, 180, 0.35) 0%, transparent 50%),
+    linear-gradient(160deg, #1a1630, #0f1220);
+}
+html[data-style='glass'] body {
+  background: var(--glass-backdrop);
+  font-family:
+    'Avenir Next',
+    'Segoe UI',
+    Aptos,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+html[data-style='glass'] #root {
+  display: block;
+  position: relative;
+}
+html[data-style='glass'] main {
+  position: absolute;
+  inset: 0;
+}
+html[data-style='glass'] header,
+html[data-style='glass'] aside,
+html[data-style='glass'] footer,
+html[data-style='glass'] .floating {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-panel);
+  box-shadow: var(--glass-shadow);
+}
+html[data-style='glass'] .menu,
+html[data-style='glass'] dialog {
+  background: var(--glass-solid);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-panel);
+}
+html[data-style='glass'] header {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  height: 58px;
+  padding: 0 10px 0 18px;
+}
+html[data-style='glass'] button,
+html[data-style='glass'] .row,
+html[data-style='glass'] .name,
+html[data-style='glass'] .triple label,
+html[data-style='glass'] .custom,
+html[data-style='glass'] .switch,
+html[data-style='glass'] .compass > div,
+html[data-style='glass'] .alignment .align-row button {
+  border-radius: var(--r-control);
+}
+html[data-style='glass'] .switch button {
+  border-radius: 3px;
+}
+html[data-style='glass'] .save,
+html[data-style='glass'] .primary {
+  padding: 0 18px;
+}
+html[data-style='glass'] .save {
+  background: var(--glass-field);
+}
+html[data-style='glass'] .primary {
+  background: var(--glass-primary);
+  color: #ffffff;
+  box-shadow: var(--glass-primary-shadow);
+}
+html[data-style='glass'] aside {
+  position: absolute;
+  z-index: 2;
+  top: 86px;
+  right: 14px;
+  bottom: 14px;
+  width: min(300px, calc(100% - 28px));
+  overflow: hidden;
+}
+html[data-style='glass'] .shapes {
+  top: 88px;
+}
+html[data-style='glass'] .tools,
+html[data-style='glass'] .settings {
+  left: 14px;
+}
+html[data-style='glass'] .settings,
+html[data-style='glass'] .zoom {
+  bottom: 14px;
+}
+html[data-style='glass'] .zoom {
+  right: 14px;
+}
+html[data-style='glass'] .compass {
+  top: 90px;
+}
+html[data-style='glass'] .expand {
+  top: 250px;
+}
+html[data-style='glass'] .compass > div {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+html[data-style='glass'] footer {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  height: 34px;
+  padding: 0 16px;
+}
+html[data-style='glass'] footer span:nth-child(n + 4),
+html[data-style='glass'] footer [data-orientation],
+html[data-style='glass'] footer .grow {
+  display: none;
+}
+html[data-style='glass'] .row {
+  height: 36px;
+}
+html[data-style='glass'] .part i {
+  border-radius: 50%;
+}
+html[data-style='glass'] .part .negative {
+  border-radius: 4px;
+}
+html[data-style='glass'] .name,
+html[data-style='glass'] .triple label,
+html[data-style='glass'] .custom {
+  background: var(--glass-field);
+  border-color: var(--cp-border);
+}
+html[data-style='glass'] .switch {
+  background: var(--glass-switch);
+}
+html[data-style='glass'][data-theme='dark'] .switch button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+@media (min-width: 791px) {
+  html[data-style='glass'] main:has(aside) .compass,
+  html[data-style='glass'] main:has(aside) .zoom {
+    right: 332px;
+  }
+  html[data-style='glass'] #root:has(aside) footer {
+    left: calc(50% - 157px);
+  }
+}
+@media (min-width: 1041px) {
+  html[data-style='glass'] main:has(aside) .shapes {
+    left: calc(50% - 157px);
+  }
+}
+@media (max-width: 1040px) {
+  html[data-style='glass'] footer {
+    display: none;
+  }
+}
