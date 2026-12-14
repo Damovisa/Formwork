@@ -176,6 +176,23 @@ test('draw snaps by default and supports fractional dimensions in free mode', ()
   assert.equal(draw(1).x, 14)
   assert.ok(Math.abs(draw(0).x - 58 / cam.scale) < 1e-6)
 })
+test('Shift draws every primitive with all dimensions matching the longer snapped side', () => {
+  const cam = new Camera()
+  cam.width = 800
+  cam.height = 600
+  cam.view('Top', [])
+  cam.update()
+  const from = cam.screen(new Vector3(3, 5, 0))
+  const to = cam.screen(new Vector3(-1.2, 12.8, 0))
+  for (const kind of primitives) {
+    const part = drawShape(cam, kind, from, to, 1, undefined, true)
+    const { box, size } = bounds([part])
+    assert.ok(size.distanceTo(new Vector3(8, 8, 8)) < 1e-9, kind)
+    assert.ok(box.min.distanceTo(new Vector3(-5, 5, 0)) < 1e-9, kind)
+  }
+  const torus = drawShape(cam, 'Torus', from, to, 1)
+  assert.deepEqual(bounds([torus]).size.toArray(), [4, 8, 1])
+})
 test('vertex picking uses pixel distance, ignores hidden parts and prefers the front vertex', () => {
   const cam = new Camera()
   cam.width = 800
@@ -237,6 +254,9 @@ test('side-view draws keep the snapped depth and allow free sizing after startin
   assert.ok(box.vertices.some((p) => vec(p).equals(vec(anchor))))
   assert.ok(bounds([box]).box.min.distanceTo(new Vector3(-9.5, -5, 10)) < 1e-9)
   assert.ok(bounds([box]).box.max.distanceTo(new Vector3(-5, -1.75, 13.25)) < 1e-9)
+  const cube = drawShape(cam, 'Box', from, to, 0, anchor, true)
+  assert.ok(cube.vertices.some((p) => vec(p).equals(vec(anchor))))
+  assert.ok(bounds([cube]).size.distanceTo(new Vector3(4.5, 4.5, 4.5)) < 1e-9)
 })
 test('OBJ bundle includes paired materials and correctly offset indices', () => {
   const files = unzipSync(objArchive([a, b]))

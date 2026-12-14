@@ -30,6 +30,7 @@ type Drag = {
   axis?: Axis
   shape?: Primitive
   anchor?: Point
+  drawPoint?: Vector2
   changed: boolean
 }
 export function vertexAt(cam: Camera, parts: Part[], point: Vector2) {
@@ -60,21 +61,31 @@ export function drawShape(
   to: Vector2,
   step: number,
   anchor?: Point,
+  uniform = false,
 ) {
   const [i, j] = cam.planarAxes,
     k = cam.normal
   const a = anchor ?? cam.plane(from).toArray(),
     b = cam.plane(to, anchor?.[k])
   const center: Point = [0, 0, 0],
-    size: Point = [0, 0, 0]
+    size: Point = [0, 0, 0],
+    direction: Point = [0, 0, 0]
   const click = from.distanceTo(to) < 4
   for (const axis of [i, j]) {
-    const start = anchor ? a[axis] : snap(a[axis], step)
-    const extent = click ? 0 : snap(b.getComponent(axis) - start, step)
+    center[axis] = anchor ? a[axis] : snap(a[axis], step)
+    const delta = click ? 0 : b.getComponent(axis) - center[axis]
+    const extent = snap(delta, step)
+    direction[axis] = Math.sign(uniform ? delta : extent) || 1
     size[axis] = click ? 20 : Math.max(step || 0.05, Math.abs(extent))
-    center[axis] = click && !anchor ? start : start + ((Math.sign(extent) || 1) * size[axis]) / 2
   }
-  size[k] = Math.max(step || 0.05, snap(Math.min(size[i], size[j]) * (kind === 'Torus' ? 0.3 : 1), step))
+  if (uniform) size.fill(Math.max(size[i], size[j]))
+  else {
+    const depth = Math.min(size[i], size[j]) * (kind === 'Torus' ? 0.3 : 1)
+    size[k] = Math.max(step || 0.05, snap(depth, step))
+  }
+  if (!click || anchor) {
+    for (const axis of [i, j]) center[axis] += (direction[axis] * size[axis]) / 2
+  }
   center[k] = (anchor?.[k] ?? 0) + size[k] / 2
   return primitive(kind, center, size, '#629ada', anchor)
 }
@@ -232,15 +243,17 @@ export function attach(editor: Editor, layers: Canvases) {
     },
     options,
   )
-  function preview(d: Drag, point: Vector2, step: number) {
+  function preview(d: Drag, point: Vector2, e: PointerEvent | KeyboardEvent) {
     const { start, axis, edit, mode, shape } = d
-    const delta = point.clone().sub(start)
+    const step = e.altKey ? 0 : editor.state.snap
     if (shape) {
-      const part = drawShape(cam, shape, start, point, step, d.anchor)
+      d.drawPoint = point
+      const part = drawShape(cam, shape, start, point, step, d.anchor, e.shiftKey)
       if (editor.state.drawNegative) part.negative = true
       part.name = `${shape} ${edit.project.parts.filter((p) => p.kind === shape).length + 1}`
       return append(edit, [part])
     }
+    const delta = point.clone().sub(start)
     const dir = axis === undefined ? null : cam.direction(axis)
     const length = dir ? dir.dot(delta) / Math.max(0.01, dir.lengthSq()) : delta.x - delta.y
     if (mode === 'rotate') return rotate(edit, axis ?? 2, snap(length * 0.65, step ? 5 : 0))
@@ -291,7 +304,7 @@ export function attach(editor: Editor, layers: Canvases) {
         } else cam.target.copy(target).sub(cam.delta(dx, dy))
         cam.update()
         render()
-      } else editor.update(preview(drag, p, e.altKey ? 0 : editor.state.snap))
+      } else editor.update(preview(drag, p, e))
     },
     options,
   )
@@ -308,7 +321,7 @@ export function attach(editor: Editor, layers: Canvases) {
         return
       }
       if (d.shape || d.changed) {
-        editor.commit(preview(d, local(e, canvas), e.altKey ? 0 : editor.state.snap), d.edit)
+        editor.commit(preview(d, local(e, canvas), e), d.edit)
         if (d.shape) editor.use('Move')
       }
     },
@@ -325,6 +338,10 @@ export function attach(editor: Editor, layers: Canvases) {
   }
   canvas.addEventListener('pointercancel', cancel, options)
   window.addEventListener('blur', cancel, options)
+  function updateDrawConstraint(e: KeyboardEvent) {
+    if (drag?.drawPoint && e.key === 'Shift' && !e.repeat)
+      editor.update(preview(drag, drag.drawPoint, e))
+  }
   window.addEventListener(
     'keydown',
     (e) => {
@@ -335,6 +352,7 @@ export function attach(editor: Editor, layers: Canvases) {
         return
       }
       if (drag) {
+        updateDrawConstraint(e)
         if (e.metaKey || e.ctrlKey) e.preventDefault()
         return
       }
@@ -351,6 +369,7 @@ export function attach(editor: Editor, layers: Canvases) {
   window.addEventListener(
     'keyup',
     (e) => {
+      updateDrawConstraint(e)
       if (e.code === 'Space') space = false
     },
     options,

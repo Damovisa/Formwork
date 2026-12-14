@@ -90,3 +90,11 @@ Can you add an option to toggle the blue dashed outline for negative shapes? I s
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-14 - Shift shape constraint
+
+Add holding shift while creating the shape to make it equal on all sides. i.e. max X, Y, and Z should all be the same.
+
+## 2026-12-14 - Commit equal shapes
+
+commit with "hold shift for equal shapes"

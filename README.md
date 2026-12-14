@@ -6,7 +6,7 @@ A desktop mesh editor for a mouse and keyboard. Open the standalone `Formwork.ht
 
 Start with the sample or choose **File > New project**. Click the project name to rename it.
 
-- Pick a shape and drag its footprint on the grid. A click places a default shape. The third dimension starts at the smaller footprint dimension (thinner for a torus). Set exact dimensions in **Size**.
+- Pick a shape and drag its footprint on the grid. Hold **Shift** to make X, Y and Z all match the longer side of the footprint. Otherwise, the third dimension starts at the smaller footprint dimension (thinner for a torus). A click places a default shape. Set exact dimensions in **Size**.
 - Turn on **Negative** beside the shapes to draw cuts. Turn it off to draw solids again. To change an existing part, select it and choose **Solid** or **Negative** in **Properties**.
 - A negative cuts every visible solid it overlaps, regardless of group or creation order. Drag its light blue dashed outline or select it in **Objects** to move or resize it. Turn off **Grid settings > Negative outlines** to hide the outlines but keep the cuts. Hide the negative in **Objects** to turn off the cut. Cut walls use the solid's object color.
 - With snapping on, hover over a vertex until a dot appears. Click or drag from it to start the new shape at that exact point, even above the grid. A pyramid starts at a base corner, a cylinder at its rim and a sphere at its bottom pole. Hold Alt/Option before starting to bypass the vertex.

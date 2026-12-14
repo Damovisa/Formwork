@@ -185,8 +185,8 @@ export function Help({ close }: { close: () => void }) {
         </button>
       </div>
       <p>
-        Choose a shape and drag on the grid. Click once for a 20 mm shape. Set its height in Size, or use
-        Scale.
+        Choose a shape and drag on the grid. Hold Shift to keep X, Y and Z the same size. Click once
+        for a 20 mm shape. Set its height in Size, or use Scale.
       </p>
       <p>
         Turn on Negative beside the shapes to draw cuts, or switch a part to Negative in Properties.

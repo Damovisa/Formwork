@@ -239,7 +239,7 @@ export default function App() {
                 busy ||
                 message ||
                 cutError ||
-                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Alt for free sizing.`}
+                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Shift for equal dimensions or Alt to skip snapping.`}
             </div>
           )}
         </div>
