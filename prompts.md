@@ -100,3 +100,7 @@ Can you investigate a few other visual styles for the application? The actual 3D
 I like glass, but can you make the corners a little less round?
 
 Also, can you show me what that would look like in dark mode?
+
+## 2026-12-14 - Tighten glass corners further
+
+Can you update for even smaller radius (like 5px for panels?)
