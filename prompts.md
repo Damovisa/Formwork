@@ -135,3 +135,8 @@ Can you update for even smaller radius (like 5px for panels?)
 When done, can you pull changes from main, then add the new glass theme as a selectable option that's on by default?
 
 Put it in the same place as the light/dark mode selection menu at the top.
+
+## 2026-12-14 - Open a pull request for the glass style
+
+The user likes the state of the code.
+The user requested a PR.
