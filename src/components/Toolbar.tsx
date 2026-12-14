@@ -101,7 +101,7 @@ export function Toolbar({
   collapsed: boolean
   toggle: () => void
 }) {
-  const { tool, snap, zoom } = editor.state
+  const { tool, snap, zoom, drawNegative } = editor.state
   return (
     <>
       <nav aria-label="Draw shapes" className="shapes floating">
@@ -116,6 +116,16 @@ export function Toolbar({
             {kind}
           </button>
         ))}
+        <Separator orientation="vertical" />
+        <button
+          className="negative-tool"
+          title="Draw new shapes as negatives"
+          aria-pressed={drawNegative}
+          onClick={() => editor.update({ drawNegative: !drawNegative })}
+        >
+          <ShapeIcon kind="Box" />
+          Negative
+        </button>
       </nav>
       <nav className="tools floating" aria-label="Edit tools">
         {tools.map((name, i) => {

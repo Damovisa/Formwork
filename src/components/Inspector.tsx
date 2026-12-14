@@ -153,6 +153,7 @@ function ColorPicker({ editor, parts }: { editor: Editor; parts: Part[] }) {
 export function Inspector({ editor, collapse }: { editor: Editor; collapse: () => void }) {
   const { project, selection, tool } = editor.state,
     parts = chosen(editor.edit),
+    solids = parts.filter((p) => !p.negative),
     first = parts[0]
   const vertex = selection.vertex !== undefined,
     active = useRef<HTMLDivElement>(null)
@@ -213,7 +214,11 @@ export function Inspector({ editor, collapse }: { editor: Editor; collapse: () =
                 editor.select(p, e.shiftKey || e.metaKey || e.ctrlKey)
               }}
             >
-              <i style={{ backgroundColor: p.color }} />
+              {p.negative ? (
+                <i className="negative" role="img" aria-label="Negative" title="Negative" />
+              ) : (
+                <i style={{ backgroundColor: p.color }} />
+              )}
               {p.group && <Group size={14} />}
               <span>{p.name}</span>
             </button>
@@ -276,6 +281,23 @@ export function Inspector({ editor, collapse }: { editor: Editor; collapse: () =
                   {parts.length} objects selected <ChevronDown size={15} />
                 </button>
               )}
+              {tool !== 'Face' && tool !== 'Vertex' && (
+                <div className="switch operation" role="group" aria-label="Shape type">
+                  <button
+                    aria-pressed={solids.length === parts.length}
+                    onClick={() => editor.setNegative(false)}
+                  >
+                    Solid
+                  </button>
+                  <button
+                    aria-pressed={!solids.length}
+                    title="Cut through overlapping solids"
+                    onClick={() => editor.setNegative(true)}
+                  >
+                    Negative
+                  </button>
+                </div>
+              )}
               <Alignment editor={editor} />
               {tool === 'Vertex' && !vertex ? (
                 <p>Pick a vertex, then drag it or use its axis handles.</p>
@@ -313,7 +335,7 @@ export function Inspector({ editor, collapse }: { editor: Editor; collapse: () =
             </>
           )}
         </section>
-        {first && <ColorPicker editor={editor} parts={parts} />}
+        {!!solids.length && <ColorPicker editor={editor} parts={solids} />}
       </div>
     </aside>
   )

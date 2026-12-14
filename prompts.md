@@ -51,3 +51,9 @@ Add an import feature
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-14 - Negative shapes
+
+Add the ability to change (or start with) a shape that acts as a negative. In other words, it cuts through other shapes. It should appear invisible but with a light blue dashed outline.
+
+Let me know if I need to make decisions RE saving or exporting.

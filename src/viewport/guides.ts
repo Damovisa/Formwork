@@ -1,5 +1,5 @@
 import { Vector2, Vector3 } from 'three'
-import { axes, dimensions, vec, type Axis, type Point } from '../model/mesh'
+import { axes, dimensions, triangles, vec, type Axis, type Part, type Point } from '../model/mesh'
 import { chosen, pivot } from '../model/commands'
 import type { Editor } from '../editor/store'
 import { Camera, unit, type View } from './camera'
@@ -142,6 +142,45 @@ export function compass(c: CanvasRenderingContext2D, cam: Camera) {
   }
   return marks.reverse()
 }
+export function negativeOutline(c: CanvasRenderingContext2D, cam: Camera, part: Part, selected: boolean) {
+  const points = part.vertices.map((v) => cam.screen(vec(v)))
+  // Shared edges of front-facing triangles cancel, leaving the silhouette, including holes.
+  const edges = new Map<number, Set<number>>()
+  for (const { indices } of triangles(part)) {
+    const [a, b, d] = indices.map((i) => points[i])
+    if ((b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) >= -1e-8) continue
+    indices.forEach((i, n) => {
+      const j = indices[(n + 1) % 3]
+      if (edges.get(j)?.delete(i)) return
+      if (!edges.has(i)) edges.set(i, new Set())
+      edges.get(i)!.add(j)
+    })
+  }
+  // Follow connected edges so dashes continue across short segments on curves.
+  const path = new Path2D()
+  for (const [start, ends] of edges) {
+    while (ends.size) {
+      path.moveTo(points[start].x, points[start].y)
+      let i = start
+      while (edges.get(i)?.size) {
+        const next = edges.get(i)!
+        const j = next.values().next().value!
+        next.delete(j)
+        path.lineTo(points[j].x, points[j].y)
+        i = j
+      }
+    }
+  }
+  c.save()
+  c.setLineDash([7, 4])
+  c.lineJoin = 'round'
+  c.lineWidth = selected ? 3 : 2
+  c.strokeStyle = theme('negative')
+  c.stroke(path)
+  c.restore()
+  return path
+}
+
 export function handles(c: CanvasRenderingContext2D, cam: Camera, editor: Editor, anchor?: Point) {
   const { selection, tool } = editor.state
   const parts = chosen(editor.edit)

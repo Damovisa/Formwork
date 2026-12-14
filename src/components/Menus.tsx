@@ -113,8 +113,8 @@ export function Menus({
             'Union',
             () => editor.action('Union'),
             <Combine />,
-            parts.length < 2,
-            'Fuse into one mesh',
+            parts.length < 2 || parts.some((p) => p.negative),
+            'Fuse solids into one mesh',
           )}
           <Separator />
           {item('Duplicate', () => editor.action('Duplicate'), <Copy />)}
@@ -123,7 +123,7 @@ export function Menus({
       )}
       {menu.type === 'export' && (
         <>
-          <strong>Export visible objects</strong>
+          <strong>Export visible solids</strong>
           {(Object.keys(formats) as Format[]).map((format) =>
             item(
               format.toUpperCase(),
@@ -176,6 +176,11 @@ export function Help({ close }: { close: () => void }) {
       <p>
         Choose a shape and drag on the grid. Click once for a 20 mm shape. Set its height in Size, or use
         Scale.
+      </p>
+      <p>
+        Turn on Negative beside the shapes to draw cuts, or switch a part to Negative in Properties.
+        Drag its dashed outline to move it. Hide it to turn off the cut. Save keeps negatives editable;
+        export includes only the cut solids.
       </p>
       <p>
         Drag an object along the grid. In Move, Rotate, or Scale, drag an axis handle to work in one

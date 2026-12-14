@@ -1,5 +1,7 @@
 import { id, type Part, type Primitive, type Project } from '../model/mesh'
 import { append, chosen, duplicate, modify, selected, type Edit } from '../model/commands'
+import { loadKernel } from './wasm'
+import { union } from '../model/union'
 
 export const tools = ['Select', 'Move', 'Rotate', 'Scale', 'Vertex', 'Face', 'Pan'] as const
 export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
@@ -16,6 +18,8 @@ export function openMenu(editor: Editor, type: Menu['type'], el: HTMLElement, ab
 }
 type State = Edit & {
   tool: Tool
+  drawNegative: boolean
+  cutError?: string
   snap: number
   grid: boolean
   planes: boolean
@@ -36,6 +40,7 @@ export class Editor {
     this.state = {
       ...selected(project, project.parts.slice(0, 1)),
       tool: 'Select',
+      drawNegative: false,
       snap: 1,
       grid: true,
       planes: true,
@@ -110,13 +115,18 @@ export class Editor {
     ids.forEach((i) => (remove ? next.delete(i) : next.add(i)))
     this.update({ selection: { ids: [...next] } })
   }
+  setNegative(negative: boolean) {
+    if (!chosen(this.edit).some((p) => !!p.negative !== negative)) return
+    this.commit(modify(this.edit, (p) => ({ ...p, negative })))
+  }
   paint(color: string) {
     const { face } = this.state.selection
     if (!this.state.selection.ids.length || (this.state.tool === 'Face' && face === undefined)) return
     this.commit(
-      modify(this.edit, (p) =>
-        face === undefined ? { ...p, color, paint: {} } : { ...p, paint: { ...p.paint, [face]: color } },
-      ),
+      modify(this.edit, (p) => {
+        if (p.negative) return p
+        return face === undefined ? { ...p, color, paint: {} } : { ...p, paint: { ...p.paint, [face]: color } }
+      }),
     )
   }
   action(action: 'Duplicate' | 'Delete' | 'Group' | 'Ungroup' | 'Union') {
@@ -137,9 +147,7 @@ export class Editor {
     if (parts.length < 2 || this.state.busy) return
     this.update({ busy: 'Combining solids...', menu: undefined })
     try {
-      const { kernel } = await import('./wasm')
-      const { union } = await import('../model/union')
-      const merged = union(await kernel, parts)
+      const merged = union(await loadKernel(), parts)
       if (this.state.project !== edit.project)
         throw new Error('The model changed. Select the parts and try again.')
       this.commit(append(edit, [merged], true))

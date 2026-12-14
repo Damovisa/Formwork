@@ -4,9 +4,9 @@ import Module from 'manifold-3d'
 import { Vector2, Vector3 } from 'three'
 import { strFromU8, unzipSync } from 'fflate'
 import { primitive } from '../src/model/primitives'
-import { bounds, dimensions, primitives, triangles, vec, type Part } from '../src/model/mesh'
+import { bounds, dimensions, faceColor, primitives, triangles, vec, type Part } from '../src/model/mesh'
 import { align, alignments, move, selected } from '../src/model/commands'
-import { union } from '../src/model/union'
+import { cutParts, union } from '../src/model/union'
 import { Editor } from '../src/editor/store'
 import { objArchive, parseProject } from '../src/io/files'
 import { importModel } from '../src/io/import'
@@ -73,6 +73,54 @@ test('solid union removes the overlap and preserves both colors', async () => {
   assert.ok(Math.abs(volume(merged) - 1500) < 0.001)
   assert.ok(Object.values(merged.paint).includes(b.color))
   assert.equal(merged.color, a.color)
+})
+test('negatives cut each overlapping solid and preserve source faces, colors and groups', async () => {
+  const api = await Module()
+  api.setup()
+  const solid = { ...a, group: 'blocks', paint: { 1: '#112233' } }
+  const cutter = { ...primitive('Box', [2, 0, 5], [2, 4, 12], '#abcdef'), negative: true }
+  const other = { ...primitive('Box', [3, 0, 5], [2, 4, 12], '#123456'), negative: true }
+  const surfaces = cutParts(api, [cutter, solid, b, other])
+  assert.deepEqual(surfaces.map((s) => s.source), [solid, b])
+  for (const { source, mesh, sourceFaces } of surfaces) {
+    assert.ok(Math.abs(volume(mesh) - 880) < 1e-6)
+    assert.equal(mesh.id, source.id)
+    assert.equal(mesh.group, source.group)
+    assert.ok(sourceFaces)
+    assert.ok(sourceFaces.some((i) => i >= source.faces.length))
+    sourceFaces.forEach((i, face) => {
+      assert.equal(faceColor(mesh, face), i < source.faces.length ? faceColor(source, i) : source.color)
+    })
+  }
+  assert.ok(Object.values(surfaces[0].mesh.paint).includes(solid.paint[1]))
+  assert.equal(solid.faces, a.faces)
+  assert.throws(() => union(api, [solid, cutter]), /only solids/)
+})
+test('hidden negatives restore the original mesh; fully cut and hidden solids disappear', async () => {
+  const api = await Module()
+  api.setup()
+  const cutter = { ...primitive('Box', [0, 0, 5], [12, 12, 12], '#abcdef'), negative: true }
+  assert.deepEqual(cutParts(api, [a, cutter, { ...b, hidden: true }]), [])
+  assert.deepEqual(cutParts(api, [cutter]), [])
+  assert.equal(cutParts(api, [a, { ...cutter, hidden: true }])[0].mesh, a)
+  const far = primitive('Box', [30, 0, 5], [10, 10, 10], '#123456')
+  assert.equal(cutParts(api, [far, cutter])[0].mesh, far)
+})
+test('changing a solid to a negative is reversible and survives save, import and duplication', async () => {
+  const editor = new Editor(parseProject(JSON.stringify(project)))
+  editor.setNegative(true)
+  const saved = JSON.stringify(editor.state.project)
+  assert.equal(parseProject(saved).parts[0].negative, true)
+  const imported = await importModel(new File([saved], 'parts.formwork.json'))
+  assert.equal(imported[0].negative, true)
+  editor.history()
+  assert.deepEqual(editor.state.project, project)
+  editor.history(true)
+  editor.action('Duplicate')
+  assert.equal(editor.state.project.parts[2].negative, true)
+  editor.setNegative(false)
+  assert.equal(editor.state.project.parts[2].negative, false)
+  assert.equal(editor.state.project.parts[0].negative, true)
 })
 test('primitives are closed, outward facing and honor all three dimensions', () => {
   for (const kind of primitives) {
