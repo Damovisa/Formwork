@@ -230,7 +230,8 @@ export function Help({ close }: { close: () => void }) {
       </p>
       <p>
         Shift-click the fixed object last. In Properties or the right-click menu, align the low edge
-        (Min), center, or high edge (Max) on X, Y, or Z. Groups move as one.
+        (Min), center, or high edge (Max) on X, Y, or Z. Groups move as one. With two objects selected,
+        use Match size to copy one dimension or all three without moving the center.
       </p>
       <p>
         Shift-click objects, then right-click to group or fuse them. Union removes internal surfaces

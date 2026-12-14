@@ -531,6 +531,12 @@ dialog p {
 .align-row:nth-child(4) b {
   color: var(--cp-link);
 }
+.match-size {
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
 .alignment .align-heading button,
 .alignment .align-row button {
   width: auto;

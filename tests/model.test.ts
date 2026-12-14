@@ -5,7 +5,7 @@ import { Vector2, Vector3 } from 'three'
 import { strFromU8, unzipSync } from 'fflate'
 import { primitive } from '../src/model/primitives'
 import { bounds, dimensions, faceColor, primitives, triangles, vec, type Part } from '../src/model/mesh'
-import { align, alignments, move, selected } from '../src/model/commands'
+import { align, alignments, matchSize, move, selected } from '../src/model/commands'
 import { cutParts, union } from '../src/model/union'
 import { Editor } from '../src/editor/store'
 import { objArchive, parseProject } from '../src/io/files'
@@ -58,6 +58,63 @@ test('align translates a group as one unit and undoes all moving objects togethe
   assert.equal(editor.state.project, scene)
   editor.history(true)
   assert.equal(editor.state.project.parts, parts)
+})
+
+test('match size copies only the chosen world dimension from the last selection', () => {
+  const reference = primitive('Box', [25, -8, 12], [6.25, 13.5, 3.75], '#334455')
+  const scene = { ...project, parts: [reference, b, a] }
+  const edit = selected(scene, [a, reference])
+  for (const axis of dimensions) {
+    const next = matchSize(edit, axis)
+    assert.ok(next)
+    const [fixed, untouched, resized] = next.project.parts
+    assert.equal(fixed, reference)
+    assert.equal(untouched, b)
+    assert.equal(next.selection, edit.selection)
+    const expected = [10, 10, 10]
+    expected[axis] = [6.25, 13.5, 3.75][axis]
+    assert.deepEqual(bounds([resized]).size.toArray(), expected)
+    assert.deepEqual(bounds([resized]).center, bounds([a]).center)
+    assert.equal(matchSize(next, axis), next)
+  }
+  const swapped = matchSize(selected(scene, [reference, a]))
+  assert.ok(swapped)
+  assert.equal(swapped.project.parts[2], a)
+  assert.deepEqual(bounds([swapped.project.parts[0]]).size, bounds([a]).size)
+})
+
+test('match all scales a group around its shared center in one undo step', () => {
+  const group = [a, b].map((p) => ({ ...p, group: 'pair' }))
+  const reference = primitive('Box', [40, 10, 10], [30, 8, 16], '#222222')
+  const scene = { ...project, parts: [...group, reference] }
+  const editor = new Editor(scene)
+  editor.select(group[0])
+  editor.select(reference, true)
+  const next = matchSize(editor.edit)
+  assert.ok(next)
+  editor.commit(next)
+  const resized = editor.state.project.parts.slice(0, 2)
+  assert.deepEqual(bounds(resized).size, bounds([reference]).size)
+  assert.deepEqual(bounds(resized).center, bounds(group).center)
+  assert.deepEqual(resized.map((p) => bounds([p]).center.x), [-2.5, 7.5])
+  editor.history()
+  assert.equal(editor.state.project, scene)
+  editor.history(true)
+  assert.equal(editor.state.project, next.project)
+})
+
+test('matching a flat axis rejects the whole resize without blocking other axes', () => {
+  const flat = { ...b, kind: 'Mesh' as const, vertices: b.vertices.slice(0, 4), faces: [[0, 1, 2, 3]] }
+  const solid = primitive('Box', [0, 0, 5], [6, 8, 10], '#334455')
+  const scene = { ...project, parts: [flat, solid] }
+  for (const pair of [[flat, solid], [solid, flat]]) {
+    const edit = selected(scene, pair)
+    assert.equal(matchSize(edit), undefined)
+    assert.equal(matchSize(edit, 2), undefined)
+    const next = matchSize(edit, 0)
+    assert.ok(next)
+    assert.equal(bounds([next.project.parts[0]]).size.x, bounds([next.project.parts[1]]).size.x)
+  }
 })
 
 function volume(p: Part) {

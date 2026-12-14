@@ -106,3 +106,12 @@ Add a toggle for dark mode / light mode / system
 ## 2026-12-14 - Commit the theme switcher
 
 when done, commit with an appropriate message
+
+## 2026-12-14 - Match object dimensions
+
+After the commit, add a feature to match X, Y, and Z between two objects. Very similar to the align feature that already exists.
+
+## 2026-12-14 - Open a pull request for shape sizing and themes
+
+The user likes the state of the code.
+The user requested a PR.
