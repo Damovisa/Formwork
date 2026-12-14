@@ -1,0 +1,222 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ChevronDown, CircleHelp, Download, House, Mouse, Redo2, Save, Undo2 } from 'lucide-react'
+import { Editor, tools, openMenu } from './editor/store'
+import { keyboard } from './editor/keyboard'
+import { rocket } from './model/example'
+import { selected } from './model/commands'
+import type { Project } from './model/mesh'
+import { download, parseProject } from './io/files'
+import { attach, type Viewport } from './viewport/gestures'
+import { Inspector } from './components/Inspector'
+import { Toolbar } from './components/Toolbar'
+import { Help, Menus } from './components/Menus'
+import { Separator } from './components/ui/separator'
+
+const hints = {
+  Select: 'Shift-click to select more',
+  Move: 'Drag an axis to move',
+  Rotate: 'Drag an axis to rotate',
+  Scale: 'Drag an axis to resize',
+  Vertex: 'Drag a vertex or its axis handles',
+  Face: 'Click a face, then choose a color',
+  Pan: 'Drag to pan',
+}
+export default function App() {
+  const [editor] = useState(() => new Editor(rocket()))
+  const {
+    project,
+    selection,
+    tool,
+    message,
+    help,
+    busy,
+    viewError: error,
+  } = useSyncExternalStore(editor.subscribe, editor.snapshot)
+  const [collapsed, setCollapsed] = useState(() => innerWidth < 790)
+  const current = useRef<Viewport | null>(null)
+  const viewport: Viewport = {
+    view: (name) => current.current?.view(name),
+    fit: () => current.current?.fit(),
+    zoom: (factor) => current.current?.zoom(factor),
+  }
+  const base = useRef<HTMLCanvasElement>(null),
+    webgl = useRef<HTMLCanvasElement>(null),
+    overlay = useRef<HTMLCanvasElement>(null),
+    compass = useRef<HTMLCanvasElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const save = useCallback(
+    () => download(editor.state.project.name + '.formwork.json', JSON.stringify(editor.state.project)),
+    [editor],
+  )
+  const open = () => file.current?.click()
+  function load(next: Project) {
+    editor.commit(selected(next, []))
+    editor.use('Select')
+    viewport?.view('Home')
+  }
+  useLayoutEffect(() => {
+    let vp: ReturnType<typeof attach>
+    try {
+      vp = attach(editor, {
+        base: base.current!,
+        webgl: webgl.current!,
+        overlay: overlay.current!,
+        compass: compass.current!,
+      })
+    } catch (e) {
+      editor.update({
+        viewError: `The 3D view could not start. Use a WebGL 2 browser with graphics acceleration. ${e instanceof Error ? e.message : String(e)}`,
+      })
+      return
+    }
+    current.current = vp
+    const remove = keyboard(editor, vp, save, open)
+    const outside = (e: PointerEvent) => {
+      if (
+        editor.state.menu &&
+        e.target instanceof Element &&
+        !e.target.closest('[role="menu"],[data-trigger]')
+      )
+        editor.update({ menu: undefined })
+    }
+    window.addEventListener('pointerdown', outside, true)
+    return () => {
+      current.current = null
+      window.removeEventListener('pointerdown', outside, true)
+      remove()
+      vp.destroy()
+    }
+  }, [editor, save])
+  useEffect(() => {
+    document.title = `${project.name} | Formwork`
+  }, [project.name])
+  const hint = tools.find((t) => t === tool)
+  return (
+    <>
+      <header>
+        <div className="brand">
+          <svg viewBox="0 0 32 34" width="32" height="34" fill="currentColor" aria-hidden>
+            <path d="M1 8.4 16 0l15 8.4-15 8.4zM1 11l13.8 7.8V34L1 26.2zM17.2 18.8 31 11v6.6l-13.8 7.8zM17.2 28l7.4-4.2v4.4l-7.4 4.2z" />
+          </svg>
+          Formwork
+        </div>
+        <Separator orientation="vertical" />
+        <div className="project">
+          <button
+            data-trigger
+            title="File menu"
+            onClick={(e) => openMenu(editor, 'file', e.currentTarget)}
+          >
+            File
+            <ChevronDown size={14} />
+          </button>
+          <input
+            aria-label="Project name"
+            key={project.name}
+            defaultValue={project.name}
+            style={{ width: `${Math.max(7, project.name.length + 2)}ch` }}
+            onFocus={(e) => e.target.select()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur()
+            }}
+            onBlur={(e) => {
+              const name = e.target.value.trim()
+              if (name && name !== project.name)
+                editor.commit({ project: { ...project, name }, selection })
+              else e.target.value = project.name
+            }}
+          />
+        </div>
+        <Separator orientation="vertical" />
+        <button title="Undo" disabled={!editor.canUndo} onClick={() => editor.history()}>
+          <Undo2 />
+        </button>
+        <button title="Redo" disabled={!editor.canRedo} onClick={() => editor.history(true)}>
+          <Redo2 />
+        </button>
+        <div className="grow" />
+        <button title="Controls and shortcuts (?)" onClick={() => editor.update({ help: true })}>
+          <CircleHelp />
+        </button>
+        <button className="save" title="Save editable project" onClick={save}>
+          <Save />
+          <span>Save</span>
+        </button>
+        <button
+          className="primary"
+          data-trigger
+          onClick={(e) => openMenu(editor, 'export', e.currentTarget)}
+        >
+          <Download />
+          Export
+          <ChevronDown size={14} />
+        </button>
+        <input
+          ref={file}
+          type="file"
+          hidden
+          accept=".json"
+          onChange={async (e) => {
+            const item = e.target.files?.[0]
+            e.target.value = ''
+            if (!item) return
+            try {
+              load(parseProject(await item.text()))
+            } catch (err) {
+              editor.notify(`Open failed: ${err instanceof Error ? err.message : String(err)}`)
+            }
+          }}
+        />
+      </header>
+      <main>
+        <div className="workspace">
+          <canvas className="layer" ref={base} />
+          <canvas className="layer" ref={webgl} />
+          <canvas className="layer" ref={overlay} aria-label="3D modeling canvas" tabIndex={0} />
+          <Toolbar
+            editor={editor}
+            viewport={viewport}
+            collapsed={collapsed}
+            toggle={() => setCollapsed(false)}
+          />
+          <div className="compass">
+            <canvas ref={compass} aria-label="View axes" />
+            <div>
+              <button title="Reset view (Home)" onClick={() => viewport?.view('Home')}>
+                <House size={16} />
+              </button>
+              <button
+                data-trigger
+                title="Standard views"
+                onClick={(e) => openMenu(editor, 'view', e.currentTarget)}
+              >
+                View
+                <ChevronDown size={13} />
+              </button>
+            </div>
+          </div>
+          {(error || busy || message || !hint) && (
+            <div role="status" className="notice floating">
+              {error ||
+                (busy ? 'Combining solids...' : message) ||
+                `Drag to draw a ${tool.toLowerCase()}. Hold Alt for free sizing.`}
+            </div>
+          )}
+        </div>
+        {!collapsed && <Inspector editor={editor} collapse={() => setCollapsed(true)} />}
+      </main>
+      <footer>
+        <Mouse size={15} />
+        <span>Drag to orbit</span>
+        <span>Space + drag to pan</span>
+        <span>Scroll to zoom</span>
+        <Separator orientation="vertical" />
+        <span>{hint ? hints[hint] : 'Drag on the grid to draw'}</span>
+        <div className="grow" />
+        <span>Alt / Option for free movement</span>
+      </footer>
+      <Menus editor={editor} viewport={viewport} load={load} save={save} open={open} />
+      {help && <Help close={() => editor.update({ help: false })} />}
+    </>
+  )
+}

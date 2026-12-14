@@ -1,0 +1,213 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  Check,
+  Combine,
+  Copy,
+  FilePlus2,
+  FolderOpen,
+  Group,
+  Rocket,
+  Save,
+  Trash2,
+  Ungroup,
+  X,
+} from 'lucide-react'
+import { chosen } from '../model/commands'
+import { rocket } from '../model/example'
+import type { Project } from '../model/mesh'
+import type { Editor } from '../editor/store'
+import { exportModel, formats, type Format } from '../io/files'
+import { views, type View } from '../viewport/camera'
+import type { Viewport } from '../viewport/gestures'
+import { Separator } from './ui/separator'
+import { Alignment } from './Alignment'
+
+export function Menus({
+  editor,
+  viewport,
+  load,
+  save,
+  open,
+}: {
+  editor: Editor
+  viewport?: Viewport
+  load: (p: Project) => void
+  save: () => void
+  open: () => void
+}) {
+  const { menu, grid, planes, snap, project } = editor.state
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!menu || !ref.current) return
+    const el = ref.current
+    el.style.left = Math.max(6, Math.min(menu.x, innerWidth - el.offsetWidth - 8)) + 'px'
+    el.style.top = Math.max(6, Math.min(menu.y, innerHeight - el.offsetHeight - 8)) + 'px'
+    el.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+  }, [menu])
+  if (!menu) return null
+  const parts = chosen(editor.edit)
+  function item(label: string, action: () => void, icon?: ReactNode, disabled = false, detail?: string) {
+    return (
+      <button
+        role="menuitem"
+        disabled={disabled}
+        key={label}
+        onClick={() => {
+          editor.update({ menu: undefined })
+          action()
+        }}
+      >
+        {icon}
+        <span>
+          {label}
+          {detail && <small>{detail}</small>}
+        </span>
+      </button>
+    )
+  }
+  return (
+    <div
+      role="menu"
+      className="menu floating"
+      ref={ref}
+      onKeyDown={(e) => {
+        if (!['ArrowUp', 'ArrowDown'].includes(e.key)) return
+        e.preventDefault()
+        const buttons = Array.from(e.currentTarget.querySelectorAll('button:not(:disabled)'))
+        const index = buttons.indexOf(document.activeElement!)
+        const next = buttons[(index + (e.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]
+        if (next instanceof HTMLElement) next.focus()
+      }}
+    >
+      {menu.type === 'file' && (
+        <>
+          {item('New project', () => load({ version: 1, name: 'Untitled', parts: [] }), <FilePlus2 />)}
+          {item('Open project', open, <FolderOpen />)}
+          {item('Save project', save, <Save />)}
+          <Separator />
+          {item('Load sample rocket', () => load(rocket()), <Rocket />)}
+        </>
+      )}
+      {menu.type === 'object' && (
+        <>
+          <Alignment editor={editor} inMenu />
+          {item(
+            'Group',
+            () => editor.action('Group'),
+            <Group />,
+            parts.length < 2,
+            'Move parts together',
+          )}
+          {item('Ungroup', () => editor.action('Ungroup'), <Ungroup />, !parts.some((p) => p.group))}
+          {item(
+            'Union',
+            () => editor.action('Union'),
+            <Combine />,
+            parts.length < 2,
+            'Fuse into one mesh',
+          )}
+          <Separator />
+          {item('Duplicate', () => editor.action('Duplicate'), <Copy />)}
+          {item('Delete', () => editor.action('Delete'), <Trash2 />)}
+        </>
+      )}
+      {menu.type === 'export' && (
+        <>
+          <strong>Export visible objects</strong>
+          {(Object.keys(formats) as Format[]).map((format) =>
+            item(
+              format.toUpperCase(),
+              async () => {
+                try {
+                  await exportModel(project, format)
+                } catch (e) {
+                  editor.notify(`Export failed: ${e instanceof Error ? e.message : String(e)}`)
+                }
+              },
+              null,
+              false,
+              formats[format],
+            ),
+          )}
+        </>
+      )}
+      {menu.type === 'view' &&
+        (Object.keys(views) as View[]).map((name) => item(name, () => viewport?.view(name)))}
+      {menu.type === 'grid' && (
+        <>
+          {item('Grid', () => editor.update({ grid: !grid }), grid ? <Check /> : <span />)}
+          {item(
+            'Origin planes',
+            () => editor.update({ planes: !planes }),
+            planes ? <Check /> : <span />,
+          )}
+          <Separator />
+          {[0.5, 1, 5, 10].map((n) =>
+            item(`Snap to ${n} mm`, () => editor.update({ snap: n }), snap === n ? <Check /> : <span />),
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+export function Help({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog ref={ref} onCancel={close}>
+      <div className="section-title">
+        <h2>Using Formwork</h2>
+        <button title="Close help" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <p>
+        Choose a shape and drag on the grid. Click once for a 20 mm shape. Set its height in Size, or use
+        Scale.
+      </p>
+      <p>
+        Drag an object along the grid. In Move, Rotate, or Scale, drag an axis handle to work in one
+        direction. Position is the center of the selection.
+      </p>
+      <p>
+        Choose Vertex to drag a point. Choose Face, click a surface, then pick a color. Object color
+        replaces all face colors.
+      </p>
+      <p>
+        Shift-click the fixed object last. In Properties or the right-click menu, align the low edge
+        (Min), center, or high edge (Max) on X, Y, or Z. Groups move as one.
+      </p>
+      <p>
+        Shift-click objects, then right-click to group or fuse them. Union removes internal surfaces
+        where solids overlap. Undo reverses a union.
+      </p>
+      <dl>
+        {[
+          ['Drag empty space', 'Orbit'],
+          ['Space + drag / middle drag', 'Pan'],
+          ['Scroll', 'Zoom at pointer'],
+          ['Alt / Option', 'Temporarily disable snap'],
+          ['V / M / R / S', 'Select / Move / Rotate / Scale'],
+          ['E / P / H', 'Vertex / Face / Pan'],
+          ['F / Home', 'Frame selection / Reset view'],
+          ['Arrows / Page Up or Down', 'Nudge on X, Y / Z'],
+          ['Ctrl or Cmd + A / D', 'Select all / Duplicate'],
+          ['Ctrl or Cmd + Z / Shift + Z', 'Undo / Redo'],
+          ['Ctrl or Cmd + S / O', 'Save / Open project'],
+          ['Esc', 'Cancel drag or tool'],
+        ].map(([key, action]) => (
+          <div key={key}>
+            <dt>{key}</dt>
+            <dd>{action}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        STL and OBJ use millimetres and Z up. GLB uses metres and Y up. Check edited meshes in your
+        slicer before printing.
+      </p>
+    </dialog>
+  )
+}
