@@ -51,3 +51,15 @@ Add an import feature
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-14 - Deploy to GitHub Pages
+
+For this session, don't update the prompts.md file. Just do the work.
+
+
+Can you update the project so we deploy to pages on every push/merge to main?
+
+## 2026-12-14 - Open a pull request
+
+The user likes the state of the code.
+The user requested a PR.
