@@ -1,0 +1,37 @@
+# Formwork prompts
+
+## Original prompt
+
+Can you create a web application that allows me to create a simple 3D model by drawing on a canvas.
+
+
+- We only need mouse and keyboard support, no need for tablet/phone at the moment
+- The primary way of editing should be in a 3D canvas, combining simple shapes, and allowing users to move both objects and vertices. Coloring options should be by object, or by face. Keep the individual shapes independent (so they can be moved freely, HOWEVER shapes can be explicitly combined with a right-click drop-down menu.
+- Allow users to select single or multiple shapes so modify as appropriate.
+- When creating shapes, snap to standard sizes by default, but allow the user to hold ALT or option to move smoothly.
+- There should be an X/Y/Z indicator in the top right. There should be feint planes at 0 for X, Y, and Z so users can see where the origins of the planes are.
+- The canvas should be moveable in three dimensions (by dragging on the canvas where there are no shapes), and there should be resets for common points of view at the indicator.
+- We should allow the user to save files in multiple standard (open) formats that can be used for 3D printing software as well as game dev and 3D modelling software
+
+
+Before starting, let me know if there are major questions I haven't answered and I'll provide the information.
+
+## 2026-12-14 - Align shapes
+
+Can you add an "align X/Y/Z" feature which will align the center or X/Y/Z edge of two shapes? I want to be able to line things up easily.
+
+## 2026-12-14 - Run the app
+
+Can you run the app?
+
+## 2026-12-14 - Deploy to GitHub Pages
+
+Can we deploy this using GitHub pages?
+
+## 2026-12-14 - Make the app and repository public
+
+Publish publicly, but also change the repo to public.
+
+## 2026-12-14 - Commit workspace changes
+
+Commit all uncommitted changes in this workspace. Choose an appropriate commit message. Do not push.
