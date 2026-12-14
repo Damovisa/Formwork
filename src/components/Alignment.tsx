@@ -1,6 +1,6 @@
 import { ArrowLeftRight } from 'lucide-react'
 import type { Editor } from '../editor/store'
-import { align, alignments, alignmentUnits } from '../model/commands'
+import { align, alignments, alignmentUnits, matchSize } from '../model/commands'
 import { axes, dimensions } from '../model/mesh'
 
 export function Alignment({ editor, inMenu = false }: { editor: Editor; inMenu?: boolean }) {
@@ -50,6 +50,32 @@ export function Alignment({ editor, inMenu = false }: { editor: Editor; inMenu?:
           })}
         </div>
       ))}
+      {units.length === 2 && (
+        <div className="align-row match-size" role="group" aria-label="Match size">
+          <span>Match size</span>
+          {[...dimensions, undefined].map((axis) => {
+            const label = axis === undefined ? 'All' : axes[axis]
+            const action = axis === undefined ? 'Match all dimensions' : `Match ${label} size`
+            return (
+              <button
+                key={label}
+                role={role}
+                aria-label={action}
+                title={`${action} to ${name}`}
+                onClick={() => {
+                  const next = matchSize(edit, axis)
+                  if (!next || next === edit) {
+                    editor.update({ menu: undefined })
+                    editor.notify(next ? 'Sizes already match.' : 'Cannot match a zero dimension.')
+                  } else editor.commit(next)
+                }}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -123,3 +123,22 @@ export function sizeTo(edit: Edit, size: Point) {
   for (const i of dimensions) if (current[i] > 0) scale[i] = size[i] / current[i]
   return resize(edit, scale)
 }
+
+export function matchSize(edit: Edit, axis?: Axis): Edit | undefined {
+  const units = alignmentUnits(edit)
+  if (units.length !== 2) return edit
+  const [subject, reference] = units
+  const size = bounds(subject).size.toArray()
+  const target = bounds(reference).size.toArray()
+  let changed = false
+  for (const i of axis === undefined ? dimensions : [axis]) {
+    if (Math.abs(size[i] - target[i]) < 1e-9) continue
+    // Scaling cannot give a flat mesh thickness or safely flatten a solid.
+    if (!size[i] || !target[i]) return undefined
+    size[i] = target[i]
+    changed = true
+  }
+  if (!changed) return edit
+  const resized = sizeTo(selected(edit.project, subject), size)
+  return { project: resized.project, selection: edit.selection }
+}
