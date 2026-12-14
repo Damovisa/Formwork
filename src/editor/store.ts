@@ -6,14 +6,19 @@ import { union } from '../model/union'
 export const tools = ['Select', 'Move', 'Rotate', 'Scale', 'Vertex', 'Face', 'Pan'] as const
 export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
 export type Tool = (typeof tools)[number] | Primitive
-export type Menu = { x: number; y: number; type: 'object' | 'file' | 'export' | 'view' | 'grid' }
+export type Menu = {
+  x: number
+  y: number
+  above?: boolean
+  type: 'object' | 'file' | 'export' | 'view' | 'grid'
+}
 export function openMenu(editor: Editor, type: Menu['type'], el: HTMLElement, above = false) {
   const rect = el.getBoundingClientRect()
   editor.update({
     menu:
       editor.state.menu?.type === type
         ? undefined
-        : { type, x: rect.left, y: above ? rect.top - 255 : rect.bottom + 6 },
+        : { type, x: rect.left, y: above ? rect.top - 6 : rect.bottom + 6, above },
   })
 }
 type State = Edit & {
@@ -23,6 +28,7 @@ type State = Edit & {
   snap: number
   grid: boolean
   planes: boolean
+  negativeOutlines: boolean
   menu?: Menu
   message?: string
   busy?: string
@@ -44,6 +50,7 @@ export class Editor {
       snap: 1,
       grid: true,
       planes: true,
+      negativeOutlines: true,
       zoom: 100,
       help: false,
     }

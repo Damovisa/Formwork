@@ -207,9 +207,11 @@ export class Renderer {
     this.renderer.render(this.scene, cam.camera)
     const overlay = surface(layers.overlay, cam.width, cam.height, dpr)
     this.negatives.clear()
-    for (const p of parts) {
-      if (p.negative)
-        this.negatives.set(p, negativeOutline(overlay, cam, p, editor.state.selection.ids.includes(p.id)))
+    if (editor.state.negativeOutlines) {
+      for (const p of parts) {
+        if (p.negative)
+          this.negatives.set(p, negativeOutline(overlay, cam, p, editor.state.selection.ids.includes(p.id)))
+      }
     }
     this.axes = handles(overlay, cam, editor, anchor)
     this.marks = compass(surface(layers.compass, 108, 108, dpr), cam)
