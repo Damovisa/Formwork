@@ -6,6 +6,7 @@ import { rocket } from './model/example'
 import { selected } from './model/commands'
 import type { Project } from './model/mesh'
 import { download, parseProject } from './io/files'
+import { importModel } from './io/import'
 import { attach, type Viewport } from './viewport/gestures'
 import { Inspector } from './components/Inspector'
 import { Toolbar } from './components/Toolbar'
@@ -44,11 +45,33 @@ export default function App() {
     overlay = useRef<HTMLCanvasElement>(null),
     compass = useRef<HTMLCanvasElement>(null)
   const file = useRef<HTMLInputElement>(null)
+  const model = useRef<HTMLInputElement>(null)
   const save = useCallback(
     () => download(editor.state.project.name + '.formwork.json', JSON.stringify(editor.state.project)),
     [editor],
   )
   const open = () => file.current?.click()
+  async function addModel(item: File) {
+    const { project } = editor.state
+    editor.update({ busy: 'Importing model...' })
+    try {
+      const parts = await importModel(item)
+      if (editor.state.project !== project) throw new Error('The project changed. Try again.')
+      editor.commit(
+        selected(
+          { ...project, parts: [...project.parts, ...parts] },
+          parts.filter((part) => !part.hidden),
+        ),
+      )
+      editor.use('Select')
+      viewport.fit()
+      editor.notify(`Imported ${parts.length} ${parts.length === 1 ? 'object' : 'objects'}.`)
+    } catch (e) {
+      editor.notify(`Import failed: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      editor.update({ busy: undefined })
+    }
+  }
   function load(next: Project) {
     editor.commit(selected(next, []))
     editor.use('Select')
@@ -152,6 +175,18 @@ export default function App() {
           <ChevronDown size={14} />
         </button>
         <input
+          ref={model}
+          type="file"
+          hidden
+          aria-label="Import model"
+          accept=".stl,.obj,.zip,.glb,.json"
+          onChange={(e) => {
+            const item = e.target.files?.[0]
+            e.target.value = ''
+            if (item) void addModel(item)
+          }}
+        />
+        <input
           ref={file}
           type="file"
           hidden
@@ -198,7 +233,8 @@ export default function App() {
           {(error || busy || message || !hint) && (
             <div role="status" className="notice floating">
               {error ||
-                (busy ? 'Combining solids...' : message) ||
+                busy ||
+                message ||
                 `Drag to draw a ${tool.toLowerCase()}. Hold Alt for free sizing.`}
             </div>
           )}
@@ -211,11 +247,18 @@ export default function App() {
         <span>Space + drag to pan</span>
         <span>Scroll to zoom</span>
         <Separator orientation="vertical" />
-        <span>{hint ? hints[hint] : 'Drag on the grid to draw'}</span>
+        <span>{hint ? hints[hint] : 'Drag from the grid or a vertex'}</span>
         <div className="grow" />
         <span>Alt / Option for free movement</span>
       </footer>
-      <Menus editor={editor} viewport={viewport} load={load} save={save} open={open} />
+      <Menus
+        editor={editor}
+        viewport={viewport}
+        load={load}
+        save={save}
+        open={open}
+        importModel={() => model.current?.click()}
+      />
       {help && <Help close={() => editor.update({ help: false })} />}
     </>
   )

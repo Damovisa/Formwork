@@ -21,7 +21,7 @@ type State = Edit & {
   planes: boolean
   menu?: Menu
   message?: string
-  busy: boolean
+  busy?: string
   zoom: number
   help: boolean
   viewError?: string
@@ -39,7 +39,6 @@ export class Editor {
       snap: 1,
       grid: true,
       planes: true,
-      busy: false,
       zoom: 100,
       help: false,
     }
@@ -136,7 +135,7 @@ export class Editor {
   private async fuse(edit: Edit) {
     const parts = chosen(edit)
     if (parts.length < 2 || this.state.busy) return
-    this.update({ busy: true, menu: undefined })
+    this.update({ busy: 'Combining solids...', menu: undefined })
     try {
       const { kernel } = await import('./wasm')
       const { union } = await import('../model/union')
@@ -148,7 +147,7 @@ export class Editor {
     } catch (error) {
       this.notify(`Could not combine parts: ${error instanceof Error ? error.message : String(error)}`)
     } finally {
-      this.update({ busy: false })
+      this.update({ busy: undefined })
     }
   }
   notify(message: string) {

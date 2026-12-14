@@ -7,6 +7,7 @@ import {
   snap,
   vec,
   type Axis,
+  type Part,
   type Point,
   type Primitive,
 } from '../model/mesh'
@@ -28,25 +29,54 @@ type Drag = {
   target: Vector3
   axis?: Axis
   shape?: Primitive
+  anchor?: Point
   changed: boolean
 }
-export function drawShape(cam: Camera, kind: Primitive, from: Vector2, to: Vector2, step: number) {
-  const a = cam.plane(from),
-    b = cam.plane(to)
-  const center: Point = [0, 0, 0],
-    size: Point = [0, 0, 0]
+export function vertexAt(cam: Camera, parts: Part[], point: Vector2) {
+  let distance = 10,
+    depth = Infinity,
+    best: { part: Part; index: number } | undefined
+  const projected = new Vector3()
+  for (const part of parts) {
+    if (part.hidden) continue
+    part.vertices.forEach((pt, index) => {
+      projected.fromArray(pt).project(cam.camera)
+      const x = ((1 + projected.x) * cam.width) / 2,
+        y = ((1 - projected.y) * cam.height) / 2
+      const d = Math.hypot(x - point.x, y - point.y)
+      if (d < distance - 0.01 || (Math.abs(distance - d) < 0.01 && projected.z < depth)) {
+        best = { part, index }
+        distance = d
+        depth = projected.z
+      }
+    })
+  }
+  return best
+}
+export function drawShape(
+  cam: Camera,
+  kind: Primitive,
+  from: Vector2,
+  to: Vector2,
+  step: number,
+  anchor?: Point,
+) {
   const [i, j] = cam.planarAxes,
     k = cam.normal
+  const a = anchor ?? cam.plane(from).toArray(),
+    b = cam.plane(to, anchor?.[k])
+  const center: Point = [0, 0, 0],
+    size: Point = [0, 0, 0]
   const click = from.distanceTo(to) < 4
   for (const axis of [i, j]) {
-    const start = snap(a.getComponent(axis), step)
-    const extent = snap(b.getComponent(axis) - start, step)
+    const start = anchor ? a[axis] : snap(a[axis], step)
+    const extent = click ? 0 : snap(b.getComponent(axis) - start, step)
     size[axis] = click ? 20 : Math.max(step || 0.05, Math.abs(extent))
-    center[axis] = click ? start : start + ((Math.sign(extent) || 1) * size[axis]) / 2
+    center[axis] = click && !anchor ? start : start + ((Math.sign(extent) || 1) * size[axis]) / 2
   }
   size[k] = Math.max(step || 0.05, snap(Math.min(size[i], size[j]) * (kind === 'Torus' ? 0.3 : 1), step))
-  center[k] = size[k] / 2
-  return primitive(kind, center, size, '#629ada')
+  center[k] = (anchor?.[k] ?? 0) + size[k] / 2
+  return primitive(kind, center, size, '#629ada', anchor)
 }
 export function attach(editor: Editor, layers: Canvases) {
   const renderer = new Renderer(editor, layers)
@@ -55,14 +85,20 @@ export function attach(editor: Editor, layers: Canvases) {
     events = new AbortController(),
     options = { signal: events.signal }
   let drag: Drag | undefined,
+    marker: Point | undefined,
     space = false,
     frame = 0
   const render = () => {
     if (!frame)
       frame = requestAnimationFrame(() => {
         frame = 0
-        renderer.draw()
+        renderer.draw(marker)
       })
+  }
+  function showAnchor(point?: Point) {
+    if (marker === point) return
+    marker = point
+    render()
   }
   const refresh = () => {
     cam.update()
@@ -85,7 +121,10 @@ export function attach(editor: Editor, layers: Canvases) {
     cam.target.add(before.sub(cam.delta(x, y)))
     refresh()
   }
-  const unsubscribe = editor.subscribe(render)
+  const unsubscribe = editor.subscribe(() => {
+    if (!drag) marker = undefined
+    render()
+  })
   const observer = new ResizeObserver(() => {
     renderer.resize()
     render()
@@ -124,26 +163,27 @@ export function attach(editor: Editor, layers: Canvases) {
     },
     options,
   )
-  function vertexAt(point: Vector2) {
-    const p = chosen(editor.edit)[0]
-    if (!p) return
-    let distance = 10,
-      best: number | undefined,
-      depth = Infinity
-    p.vertices.forEach((pt, i) => {
-      const d = cam.screen(vec(pt)).distanceTo(point)
-      const z = vec(pt).project(cam.camera).z
-      if (d < distance - 0.01 || (Math.abs(distance - d) < 0.01 && z < depth)) {
-        best = i
-        distance = d
-        depth = z
-      }
-    })
-    return best
+  function snapTarget(point: Vector2, alt: boolean) {
+    if (alt || !editor.state.snap) return
+    const hit = vertexAt(cam, editor.state.project.parts, point)
+    if (!hit) return
+    const vertex = hit.part.vertices[hit.index]
+    const v = vec(vertex)
+    const surface = renderer.pick(cam.screen(v))
+    if (surface && v.sub(surface.point).dot(cam.camera.getWorldDirection(new Vector3())) > 0.0001)
+      return
+    return vertex
   }
   function axisAt(point: Vector2) {
     return renderer.axes.find((a) => a.at.distanceTo(point) < 14)?.axis
   }
+  canvas.addEventListener(
+    'pointerleave',
+    () => {
+      if (!drag) showAnchor()
+    },
+    options,
+  )
   canvas.addEventListener(
     'pointerdown',
     (e) => {
@@ -156,6 +196,7 @@ export function attach(editor: Editor, layers: Canvases) {
         drag = {
           mode,
           shape,
+          anchor: shape && snapTarget(start, e.altKey),
           start,
           axis,
           edit: editor.edit,
@@ -164,19 +205,17 @@ export function attach(editor: Editor, layers: Canvases) {
           elevation: cam.elevation,
           target: cam.target.clone(),
         }
+        showAnchor(drag.anchor)
       }
       if (e.button === 1 || space || tool === 'Pan') return begin('pan')
-      if (primitives.some((s) => s === tool))
-        return begin(
-          'draw',
-          primitives.find((s) => s === tool),
-        )
+      const shape = primitives.find((s) => s === tool)
+      if (shape) return begin('draw', shape)
       if (axis !== undefined)
         return begin(tool === 'Rotate' ? 'rotate' : tool === 'Scale' ? 'scale' : 'move')
       if (tool === 'Vertex') {
-        const vertex = vertexAt(start)
-        if (vertex !== undefined) {
-          editor.select(chosen(editor.edit)[0], false, undefined, vertex)
+        const vertex = vertexAt(cam, chosen(editor.edit), start)
+        if (vertex) {
+          editor.select(vertex.part, false, undefined, vertex.index)
           return begin('move')
         }
       }
@@ -194,7 +233,7 @@ export function attach(editor: Editor, layers: Canvases) {
     const { start, axis, edit, mode, shape } = d
     const delta = point.clone().sub(start)
     if (shape) {
-      const part = drawShape(cam, shape, start, point, step)
+      const part = drawShape(cam, shape, start, point, step, d.anchor)
       part.name = `${shape} ${edit.project.parts.filter((p) => p.kind === shape).length + 1}`
       return append(edit, [part])
     }
@@ -221,14 +260,16 @@ export function attach(editor: Editor, layers: Canvases) {
       const p = local(e, canvas)
       if (!drag) {
         const { tool } = editor.state
+        const drawing = !tools.some((t) => t === tool)
+        showAnchor(!space && drawing ? snapTarget(p, e.altKey) : undefined)
         canvas.style.cursor =
           space || tool === 'Pan'
             ? 'grab'
-            : !tools.some((t) => t === tool) || tool === 'Face'
+            : drawing || tool === 'Face'
               ? 'crosshair'
               : axisAt(p) !== undefined ||
                   renderer.pick(p) ||
-                  (tool === 'Vertex' && vertexAt(p) !== undefined)
+                  (tool === 'Vertex' && vertexAt(cam, chosen(editor.edit), p))
                 ? 'move'
                 : 'default'
         return
@@ -256,6 +297,7 @@ export function attach(editor: Editor, layers: Canvases) {
       if (!drag || !canvas.hasPointerCapture(e.pointerId)) return
       const d = drag
       drag = undefined
+      showAnchor()
       canvas.style.cursor = ''
       if (d.mode === 'orbit' || d.mode === 'pan') {
         if (d.mode === 'orbit' && !d.changed) editor.select()
@@ -269,6 +311,7 @@ export function attach(editor: Editor, layers: Canvases) {
     options,
   )
   function cancel() {
+    showAnchor()
     if (drag) {
       editor.update(drag.edit)
       drag = undefined
@@ -291,6 +334,7 @@ export function attach(editor: Editor, layers: Canvases) {
         if (e.metaKey || e.ctrlKey) e.preventDefault()
         return
       }
+      if (e.altKey || e.code === 'Space') showAnchor()
       if (e.code === 'Space') {
         space = true
         e.preventDefault()

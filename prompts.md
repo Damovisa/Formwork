@@ -35,3 +35,19 @@ Publish publicly, but also change the repo to public.
 ## 2026-12-14 - Commit workspace changes
 
 Commit all uncommitted changes in this workspace. Choose an appropriate commit message. Do not push.
+
+## 2026-12-14 - Snap new shapes to vertices
+
+When shapes are created, allow snapping to the vertices of existing object. That is, if I start shape creation while the mouse is over a vertex of an existing shape, it should start from that point and draw appropriately - not necessarily from the centre.
+
+
+For example, if I'm creating a pyramid and start at the corner of a cube, the pyramid should grow from the corner where the corner vertex was. Use your best judgement for combinations.
+
+## 2026-12-14 - Import models
+
+Add an import feature
+
+## 2026-12-14 - Open a pull request
+
+The user likes the state of the code.
+The user requested a PR.

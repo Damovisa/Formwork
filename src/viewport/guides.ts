@@ -1,5 +1,5 @@
 import { Vector2, Vector3 } from 'three'
-import { axes, dimensions, vec, type Axis } from '../model/mesh'
+import { axes, dimensions, vec, type Axis, type Point } from '../model/mesh'
 import { chosen, pivot } from '../model/commands'
 import type { Editor } from '../editor/store'
 import { Camera, unit, type View } from './camera'
@@ -142,10 +142,14 @@ export function compass(c: CanvasRenderingContext2D, cam: Camera) {
   }
   return marks.reverse()
 }
-export function handles(c: CanvasRenderingContext2D, cam: Camera, editor: Editor) {
+export function handles(c: CanvasRenderingContext2D, cam: Camera, editor: Editor, anchor?: Point) {
   const { selection, tool } = editor.state
   const parts = chosen(editor.edit)
   const handles: { at: Vector2; axis: Axis }[] = []
+  if (anchor) {
+    dot(c, cam.screen(vec(anchor)), 6, theme('accent'), theme('surface'))
+    return handles
+  }
   if (!parts.length) return handles
   const accent = theme('accent'),
     paper = theme('surface')

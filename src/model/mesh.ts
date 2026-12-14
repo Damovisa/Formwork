@@ -14,13 +14,17 @@ const part = z
     id: z.string().min(1),
     name: z.string().min(1),
     kind: z.enum([...primitives, 'Mesh']),
-    vertices: z.array(point).min(4),
-    faces: z.array(z.array(z.int().nonnegative()).min(3)).min(4),
+    vertices: z.array(point).min(3),
+    faces: z.array(z.array(z.int().nonnegative()).min(3)).min(1),
     color,
     paint: z.record(z.string(), color),
     hidden: z.boolean(),
     group: z.string().optional(),
   })
+  .refine(
+    (p) => p.kind === 'Mesh' || (p.vertices.length >= 4 && p.faces.length >= 4),
+    'Incomplete solid',
+  )
   .refine((p) => p.faces.every((f) => f.every((i) => i < p.vertices.length)), 'Invalid vertex index')
 export const projectSchema = z
   .object({

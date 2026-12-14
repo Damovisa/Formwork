@@ -1,5 +1,5 @@
 import { Vector3 } from 'three'
-import { makePart, transform, type Part, type Point, type Primitive } from './mesh'
+import { makePart, transform, vec, type Part, type Point, type Primitive } from './mesh'
 
 const tau = Math.PI * 2
 export const palette = [
@@ -163,11 +163,19 @@ function unit(kind: Primitive, c: string) {
       )
   }
 }
-export function primitive(kind: Primitive, center: Point, size: Point, color: string) {
-  const origin = new Vector3(...center),
-    scale = new Vector3(...size).multiplyScalar(0.5)
-  return transform(unit(kind, color), (v) => {
-    v.z -= 1
-    return v.multiply(scale).add(origin)
-  })
+export function primitive(kind: Primitive, center: Point, size: Point, color: string, anchor?: Point) {
+  const part = unit(kind, color)
+  const origin = vec(center),
+    scale = vec(size).multiplyScalar(0.5),
+    pivot = new Vector3(0, 0, 1)
+  if (anchor) {
+    // Pick a real corner, rim point or pole before scaling, so resizing won't change the contact.
+    const corner = vec(anchor).sub(origin).divide(scale).add(pivot)
+    const z = corner.z < 1 ? 0 : 2
+    const end = part.vertices.filter((p) => p[2] === z)
+    const distance = (p: Point) => vec(p).distanceToSquared(corner)
+    pivot.fromArray(end.reduce((best, p) => (distance(p) < distance(best) ? p : best)))
+    origin.fromArray(anchor)
+  }
+  return transform(part, (v) => v.sub(pivot).multiply(scale).add(origin))
 }
