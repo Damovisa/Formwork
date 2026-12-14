@@ -22,7 +22,7 @@ import { importModel } from './io/import'
 import { attach, type Viewport } from './viewport/gestures'
 import { Inspector } from './components/Inspector'
 import { Toolbar } from './components/Toolbar'
-import { Help, Menus } from './components/Menus'
+import { ConfirmChange, Help, Menus } from './components/Menus'
 import { Separator } from './components/ui/separator'
 
 const hints = {
@@ -34,6 +34,13 @@ const hints = {
   Face: 'Click a face, then choose a color',
   Pan: 'Drag to pan',
 }
+type ProjectChange = {
+  project: Project
+  title: string
+  action: 'Replace' | 'Import'
+  apply: () => void
+}
+
 export default function App() {
   const [editor] = useState(() =>
     new Editor(
@@ -57,6 +64,7 @@ export default function App() {
     viewError: error,
   } = useSyncExternalStore(editor.subscribe, editor.snapshot)
   const [collapsed, setCollapsed] = useState(() => innerWidth < 790)
+  const [pending, setPending] = useState<ProjectChange>()
   const current = useRef<ReturnType<typeof attach> | null>(null)
   useLayoutEffect(() => {
     const system = matchMedia('(prefers-color-scheme: dark)')
@@ -100,48 +108,43 @@ export default function App() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [editor])
   const open = () => file.current?.click()
+  function requestChange(title: string, action: ProjectChange['action'], apply: () => void) {
+    const { project } = editor.state
+    const replacesWork = action === 'Replace' && (project.name !== 'Untitled' || editor.hasUnsavedChanges)
+    if (project.parts.length || replacesWork) setPending({ project, title, action, apply })
+    else apply()
+  }
   async function addModel(item: File) {
     const { project } = editor.state
     editor.update({ busy: 'Importing model...' })
     try {
       const parts = await importModel(item)
       if (editor.state.project !== project) throw new Error('The project changed. Try again.')
-      if (
-        project.parts.length &&
-        !window.confirm(
-          `Import "${item.name}" into "${project.name}"? This adds objects to the current model. You can undo the import.`,
+      requestChange(`Import "${item.name}"`, 'Import', () => {
+        editor.commit(
+          selected(
+            { ...project, parts: [...project.parts, ...parts] },
+            parts.filter((part) => !part.hidden),
+          ),
         )
-      )
-        return
-      editor.commit(
-        selected(
-          { ...project, parts: [...project.parts, ...parts] },
-          parts.filter((part) => !part.hidden),
-        ),
-      )
-      editor.use('Select')
-      viewport.fit()
-      editor.notify(`Imported ${parts.length} ${parts.length === 1 ? 'object' : 'objects'}.`)
+        editor.use('Select')
+        viewport.fit()
+        editor.notify(`Imported ${parts.length} ${parts.length === 1 ? 'object' : 'objects'}.`)
+      })
     } catch (e) {
       editor.notify(`Import failed: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       editor.update({ busy: undefined })
     }
   }
-  function load(next: Project, action: string) {
-    const { project } = editor.state
-    if (
-      (project.parts.length || project.name !== 'Untitled' || editor.hasUnsavedChanges) &&
-      !window.confirm(
-        `${action}? This will replace "${project.name}". Cancel to save your work first.`,
-      )
-    )
-      return
-    editor.commit(selected(next, []))
-    editor.markSaved()
-    editor.update({ drawNegative: false })
-    editor.use('Select')
-    viewport?.view('Home')
+  function load(next: Project, title: string) {
+    requestChange(title, 'Replace', () => {
+      editor.commit(selected(next, []))
+      editor.markSaved()
+      editor.update({ drawNegative: false })
+      editor.use('Select')
+      viewport.view('Home')
+    })
   }
   useLayoutEffect(() => {
     let vp: ReturnType<typeof attach>
@@ -274,10 +277,13 @@ export default function App() {
             const item = e.target.files?.[0]
             e.target.value = ''
             if (!item) return
+            editor.update({ busy: 'Opening project...' })
             try {
               load(parseProject(await item.text()), `Open "${item.name}"`)
             } catch (err) {
               editor.notify(`Open failed: ${err instanceof Error ? err.message : String(err)}`)
+            } finally {
+              editor.update({ busy: undefined })
             }
           }}
         />
@@ -340,6 +346,20 @@ export default function App() {
         importModel={() => model.current?.click()}
       />
       {help && <Help close={() => editor.update({ help: false })} />}
+      {pending && (
+        <ConfirmChange
+          title={pending.title}
+          action={pending.action}
+          projectName={pending.project.name}
+          cancel={() => setPending(undefined)}
+          confirm={() => {
+            setPending(undefined)
+            if (editor.state.project !== pending.project)
+              return editor.notify('The project changed. Try again.')
+            pending.apply()
+          }}
+        />
+      )}
     </>
   )
 }

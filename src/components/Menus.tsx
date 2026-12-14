@@ -30,7 +30,7 @@ function positionMenu(el: HTMLElement, x: number, y: number) {
   el.style.top = Math.max(6, Math.min(y, innerHeight - el.offsetHeight - 8)) + 'px'
 }
 
-function SampleMenu({ children }: { children: ReactNode }) {
+function SampleMenu({ children, disabled }: { children: ReactNode; disabled: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const flyout = useRef<HTMLDivElement>(null)
   const closeTimer = useRef<number>(undefined)
@@ -74,9 +74,10 @@ function SampleMenu({ children }: { children: ReactNode }) {
       <button
         ref={trigger}
         role="menuitem"
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={!!mode}
-        onPointerEnter={() => setMode((current) => current ?? 'hover')}
+        onPointerEnter={() => !disabled && setMode((current) => current ?? 'hover')}
         onClick={() => setMode('focus')}
       >
         <Boxes />
@@ -104,12 +105,12 @@ export function Menus({
 }: {
   editor: Editor
   viewport?: Viewport
-  load: (project: Project, action: string) => void
+  load: (project: Project, title: string) => void
   save: () => void
   open: () => void
   importModel: () => void
 }) {
-  const { menu, snap, project } = editor.state
+  const { menu, snap, project, busy } = editor.state
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!menu || !ref.current) return
@@ -180,18 +181,19 @@ export function Menus({
             'New project',
             () => load({ version: 1, name: 'Untitled', parts: [] }, 'Start a new project'),
             <FilePlus2 />,
+            !!busy,
           )}
-          {item('Open project', open, <FolderOpen />)}
+          {item('Open project', open, <FolderOpen />, !!busy)}
           {item('Save project', save, <Save />)}
           <Separator />
           {item(
             'Import model',
             importModel,
             <FileInput />,
-            !!editor.state.busy,
+            !!busy,
             'STL, OBJ, ZIP, GLB or Formwork',
           )}
-          <SampleMenu>
+          <SampleMenu disabled={!!busy}>
             {samples.map(({ name, create }) => item(name, () => load(create(), `Load "${name}"`)))}
           </SampleMenu>
         </>
@@ -296,6 +298,51 @@ export function Menus({
     </div>
   )
 }
+
+export function ConfirmChange({
+  title,
+  action,
+  projectName,
+  cancel,
+  confirm,
+}: {
+  title: string
+  action: 'Replace' | 'Import'
+  projectName: string
+  cancel: () => void
+  confirm: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="confirm-change"
+      aria-labelledby="change-title"
+      aria-describedby="change-description"
+      onCancel={cancel}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <h2 id="change-title">{title}?</h2>
+      <p id="change-description">
+        {action === 'Import'
+          ? `This adds objects to "${projectName}". You can undo the import.`
+          : `This will replace "${projectName}". Cancel to save your work first.`}
+      </p>
+      <div>
+        <button className="save" onClick={cancel}>
+          Cancel
+        </button>
+        <button className="primary" onClick={confirm}>
+          {action}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 export function Help({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
