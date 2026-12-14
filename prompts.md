@@ -91,6 +91,31 @@ Can you add an option to toggle the blue dashed outline for negative shapes? I s
 The user likes the state of the code.
 The user requested a PR.
 
+## 2026-12-14 - Shift shape constraint
+
+Add holding shift while creating the shape to make it equal on all sides. i.e. max X, Y, and Z should all be the same.
+
+## 2026-12-14 - Commit equal shapes
+
+commit with "hold shift for equal shapes"
+
+## 2026-12-14 - Theme switcher
+
+Add a toggle for dark mode / light mode / system
+
+## 2026-12-14 - Commit the theme switcher
+
+when done, commit with an appropriate message
+
+## 2026-12-14 - Match object dimensions
+
+After the commit, add a feature to match X, Y, and Z between two objects. Very similar to the align feature that already exists.
+
+## 2026-12-14 - Open a pull request for shape sizing and themes
+
+The user likes the state of the code.
+The user requested a PR.
+
 ## 2026-12-14 - Explore alternative UI styles
 
 Can you investigate a few other visual styles for the application? The actual 3D models being created are fine, but I would like screenshots (or mockups) of 3 alternative UI styles. Don't change any of the actual code though.

@@ -6,13 +6,16 @@ A desktop mesh editor for a mouse and keyboard. Open the standalone `Formwork.ht
 
 Start with the sample or choose **File > New project**. Click the project name to rename it.
 
-- Pick a shape and drag its footprint on the grid. A click places a default shape. The third dimension starts at the smaller footprint dimension (thinner for a torus). Set exact dimensions in **Size**.
+Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System follows your device's appearance. Your browser remembers the choice, not the project.
+
+- Pick a shape and drag its footprint on the grid. Hold **Shift** to make X, Y and Z all match the longer side of the footprint. Otherwise, the third dimension starts at the smaller footprint dimension (thinner for a torus). A click places a default shape. Set exact dimensions in **Size**.
 - Turn on **Negative** beside the shapes to draw cuts. Turn it off to draw solids again. To change an existing part, select it and choose **Solid** or **Negative** in **Properties**.
 - A negative cuts every visible solid it overlaps, regardless of group or creation order. Drag its light blue dashed outline or select it in **Objects** to move or resize it. Turn off **Grid settings > Negative outlines** to hide the outlines but keep the cuts. Hide the negative in **Objects** to turn off the cut. Cut walls use the solid's object color.
 - With snapping on, hover over a vertex until a dot appears. Click or drag from it to start the new shape at that exact point, even above the grid. A pyramid starts at a base corner, a cylinder at its rim and a sphere at its bottom pole. Hold Alt/Option before starting to bypass the vertex.
 - Drag empty space to orbit, hold Space and drag to pan, and scroll to zoom. Click the axis indicator or use **View** for a standard direction. **Home** frames the scene. **F** frames the selection.
 - Click a part to select it. Shift-click more parts in the scene or object list. Move along the grid by dragging a part. Use **Move**, **Rotate**, or **Scale** and drag a colored handle to work along one axis. Position and size use the world-aligned bounding box. Rotate by an exact angle in the inspector.
 - To line up parts, Shift-click the stationary part last. In **Properties** or the right-click menu, use **Align to**. Each axis has **Min**, **Center** and **Max** for the low edge, midpoint and high edge of the bounding box. For example, **Z Min** puts the bases at the same height. With two objects, use the swap arrows to change which stays fixed. Groups move as units. Each click is exact, ignores grid rounding and can be undone separately.
+- To match sizes, select the object to resize, then Shift-click the reference object. Under **Match size** in **Properties** or the right-click menu, choose **X**, **Y**, **Z** or **All**. The first object resizes around its center. A group counts as one object.
 - The grid starts at 1 mm. Hold Alt/Option while dragging to bypass snapping. The grid menu changes spacing and toggles the origin guides. In side views the drawing plane switches to the visible coordinate plane.
 - Use **Vertex** to pick a point, then drag it or type its position. **Face** paints the polygon you click. Object color replaces any individual face colors.
 - Right-click a selection to **Group** parts temporarily, **Ungroup**, or **Union** the meshes. Union removes internal faces where closed solids overlap. Disjoint solids remain separate shells in one mesh. Undo reverses a union; ungroup does not. Use **?** for shortcuts.

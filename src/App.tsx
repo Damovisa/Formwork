@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { ChevronDown, CircleHelp, Download, House, Mouse, Redo2, Save, Undo2 } from 'lucide-react'
-import { Editor, tools, openMenu } from './editor/store'
+import {
+  ChevronDown,
+  CircleHelp,
+  Download,
+  House,
+  Monitor,
+  Moon,
+  Mouse,
+  Redo2,
+  Save,
+  Sun,
+  Undo2,
+} from 'lucide-react'
+import { Editor, themes, tools, openMenu } from './editor/store'
 import { keyboard } from './editor/keyboard'
 import { rocket } from './model/example'
 import { selected } from './model/commands'
@@ -23,11 +35,15 @@ const hints = {
   Pan: 'Drag to pan',
 }
 export default function App() {
-  const [editor] = useState(() => new Editor(rocket()))
+  const [editor] = useState(() =>
+    new Editor(rocket(), themes.find((mode) => mode === document.documentElement.dataset.themeMode)),
+  )
   const {
     project,
     selection,
     tool,
+    theme,
+    menu,
     drawNegative,
     cutError,
     message,
@@ -36,7 +52,20 @@ export default function App() {
     viewError: error,
   } = useSyncExternalStore(editor.subscribe, editor.snapshot)
   const [collapsed, setCollapsed] = useState(() => innerWidth < 790)
-  const current = useRef<Viewport | null>(null)
+  const current = useRef<ReturnType<typeof attach> | null>(null)
+  useLayoutEffect(() => {
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    const root = document.documentElement
+    root.dataset.themeMode = theme
+    const apply = () => {
+      root.dataset.theme = theme === 'system' ? (system.matches ? 'dark' : 'light') : theme
+      current.current?.render()
+    }
+    apply()
+    if (theme !== 'system') return
+    system.addEventListener('change', apply)
+    return () => system.removeEventListener('change', apply)
+  }, [theme])
   const viewport: Viewport = {
     view: (name) => current.current?.view(name),
     fit: () => current.current?.fit(),
@@ -117,6 +146,7 @@ export default function App() {
     document.title = `${project.name} | Formwork`
   }, [project.name])
   const hint = tools.find((t) => t === tool)
+  const ThemeIcon = { system: Monitor, light: Sun, dark: Moon }[theme]
   return (
     <>
       <header>
@@ -161,6 +191,15 @@ export default function App() {
           <Redo2 />
         </button>
         <div className="grow" />
+        <button
+          data-trigger
+          title={`Theme: ${theme}`}
+          aria-haspopup="menu"
+          aria-expanded={menu?.type === 'theme'}
+          onClick={(e) => openMenu(editor, 'theme', e.currentTarget)}
+        >
+          <ThemeIcon />
+        </button>
         <button title="Controls and shortcuts (?)" onClick={() => editor.update({ help: true })}>
           <CircleHelp />
         </button>
@@ -170,6 +209,7 @@ export default function App() {
         </button>
         <button
           className="primary"
+          title="Export"
           data-trigger
           onClick={(e) => openMenu(editor, 'export', e.currentTarget)}
         >
@@ -239,7 +279,7 @@ export default function App() {
                 busy ||
                 message ||
                 cutError ||
-                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Alt for free sizing.`}
+                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Shift for equal dimensions or Alt to skip snapping.`}
             </div>
           )}
         </div>

@@ -16,7 +16,7 @@ import {
 import { chosen } from '../model/commands'
 import { rocket } from '../model/example'
 import type { Project } from '../model/mesh'
-import type { Editor } from '../editor/store'
+import { themes, type Editor } from '../editor/store'
 import { exportModel, formats, type Format } from '../io/files'
 import { views, type View } from '../viewport/camera'
 import type { Viewport } from '../viewport/gestures'
@@ -157,6 +157,32 @@ export function Menus({
       )}
       {menu.type === 'view' &&
         (Object.keys(views) as View[]).map((name) => item(name, () => viewport?.view(name)))}
+      {menu.type === 'theme' && (
+        <>
+          <strong>Theme</strong>
+          {themes.map((theme) => {
+            const checked = editor.state.theme === theme
+            return (
+              <button
+                key={theme}
+                role="menuitemradio"
+                aria-checked={checked}
+                onClick={() => {
+                  editor.update({ theme, menu: undefined })
+                  try {
+                    localStorage.setItem('formwork.theme', theme)
+                  } catch {
+                    editor.notify('Theme changed, but this browser could not save it.')
+                  }
+                }}
+              >
+                {checked ? <Check /> : <span />}
+                {theme[0].toUpperCase() + theme.slice(1)}
+              </button>
+            )
+          })}
+        </>
+      )}
       {menu.type === 'grid' && (
         <>
           {toggle('Grid', 'grid')}
@@ -185,8 +211,8 @@ export function Help({ close }: { close: () => void }) {
         </button>
       </div>
       <p>
-        Choose a shape and drag on the grid. Click once for a 20 mm shape. Set its height in Size, or use
-        Scale.
+        Choose a shape and drag on the grid. Hold Shift to keep X, Y and Z the same size. Click once
+        for a 20 mm shape. Set its height in Size, or use Scale.
       </p>
       <p>
         Turn on Negative beside the shapes to draw cuts, or switch a part to Negative in Properties.
@@ -204,7 +230,8 @@ export function Help({ close }: { close: () => void }) {
       </p>
       <p>
         Shift-click the fixed object last. In Properties or the right-click menu, align the low edge
-        (Min), center, or high edge (Max) on X, Y, or Z. Groups move as one.
+        (Min), center, or high edge (Max) on X, Y, or Z. Groups move as one. With two objects selected,
+        use Match size to copy one dimension or all three without moving the center.
       </p>
       <p>
         Shift-click objects, then right-click to group or fuse them. Union removes internal surfaces
