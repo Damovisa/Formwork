@@ -76,10 +76,10 @@ export class Camera {
     if (Math.abs(Math.sin(this.elevation)) > 0.12) return 2
     return Math.abs(Math.sin(this.azimuth)) > 0.7071 ? 0 : 1
   }
-  plane(p: Vector2) {
+  plane(p: Vector2, offset = 0) {
     const v = this.delta(p.x - this.width / 2, p.y - this.height / 2).add(this.target)
     const ray = this.camera.getWorldDirection(new Vector3())
-    return v.addScaledVector(ray, -v.getComponent(this.normal) / ray.getComponent(this.normal))
+    return v.addScaledVector(ray, (offset - v.getComponent(this.normal)) / ray.getComponent(this.normal))
   }
   get planarAxes() {
     return dimensions.filter((i) => i !== this.normal)

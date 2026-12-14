@@ -3,6 +3,7 @@ import {
   Check,
   Combine,
   Copy,
+  FileInput,
   FilePlus2,
   FolderOpen,
   Group,
@@ -28,12 +29,14 @@ export function Menus({
   load,
   save,
   open,
+  importModel,
 }: {
   editor: Editor
   viewport?: Viewport
   load: (p: Project) => void
   save: () => void
   open: () => void
+  importModel: () => void
 }) {
   const { menu, grid, planes, snap, project } = editor.state
   const ref = useRef<HTMLDivElement>(null)
@@ -85,6 +88,13 @@ export function Menus({
           {item('Open project', open, <FolderOpen />)}
           {item('Save project', save, <Save />)}
           <Separator />
+          {item(
+            'Import model',
+            importModel,
+            <FileInput />,
+            !!editor.state.busy,
+            'STL, OBJ, ZIP, GLB or Formwork',
+          )}
           {item('Load sample rocket', () => load(rocket()), <Rocket />)}
         </>
       )}

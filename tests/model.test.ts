@@ -9,8 +9,9 @@ import { align, alignments, move, selected } from '../src/model/commands'
 import { union } from '../src/model/union'
 import { Editor } from '../src/editor/store'
 import { objArchive, parseProject } from '../src/io/files'
+import { importModel } from '../src/io/import'
 import { Camera } from '../src/viewport/camera'
-import { drawShape } from '../src/viewport/gestures'
+import { drawShape, vertexAt } from '../src/viewport/gestures'
 
 const a = primitive('Box', [0, 0, 5], [10, 10, 10], '#ff0000')
 const b = primitive('Box', [5, 0, 5], [10, 10, 10], '#00ff00')
@@ -127,6 +128,68 @@ test('draw snaps by default and supports fractional dimensions in free mode', ()
   assert.equal(draw(1).x, 14)
   assert.ok(Math.abs(draw(0).x - 58 / cam.scale) < 1e-6)
 })
+test('vertex picking uses pixel distance, ignores hidden parts and prefers the front vertex', () => {
+  const cam = new Camera()
+  cam.width = 800
+  cam.height = 600
+  cam.view('Top', [a, b])
+  cam.update()
+  const hidden = { ...primitive('Box', [5, 0, 20], [10, 10, 10], '#ffffff'), hidden: true }
+  const point = cam.screen(new Vector3(10, 5, 10))
+  const hit = vertexAt(cam, [a, b, hidden], point.clone().add(new Vector2(4, 3)))
+  assert.equal(hit?.part, b)
+  assert.deepEqual(hit?.part.vertices[hit.index], [10, 5, 10])
+  assert.equal(vertexAt(cam, [a, b], point.add(new Vector2(11, 0))), undefined)
+})
+test('pyramid base grows in each drag direction from the exact raised, off-grid box corner', () => {
+  const cam = new Camera()
+  cam.width = 800
+  cam.height = 600
+  const box = primitive('Box', [1.25, -3.5, 7.75], [10, 10, 10], '#ffffff')
+  cam.view('Home', [box])
+  cam.update()
+  const anchor = box.vertices[5]
+  const from = cam.screen(vec(anchor)).add(new Vector2(3, -2))
+  for (const dx of [-8, 8]) {
+    for (const dy of [-6, 6]) {
+      const to = cam.screen(vec(anchor).add(new Vector3(dx, dy, 0)))
+      const pyramid = drawShape(cam, 'Pyramid', from, to, 1, anchor)
+      assert.ok(pyramid.vertices.some((p) => vec(p).equals(vec(anchor))))
+      const apex = vec(anchor).add(new Vector3(dx / 2, dy / 2, 6))
+      assert.ok(pyramid.vertices.some((p) => vec(p).distanceTo(apex) < 1e-9))
+    }
+  }
+})
+test('snapped clicks pin a real base vertex of each shape; free clicks stay centered on the grid', () => {
+  const cam = new Camera()
+  cam.width = 800
+  cam.height = 600
+  cam.view('Top', [a])
+  cam.update()
+  const anchor = a.vertices[6]
+  const point = cam.screen(vec(anchor))
+  for (const kind of primitives) {
+    const part = drawShape(cam, kind, point, point, 1, anchor)
+    assert.ok(part.vertices.some((p) => vec(p).equals(vec(anchor))), kind)
+    assert.equal(bounds([part]).box.min.z, anchor[2], kind)
+  }
+  const box = drawShape(cam, 'Box', point, point, 1)
+  assert.deepEqual(bounds([box]).center.toArray(), [5, 5, 10])
+})
+test('side-view draws keep the snapped depth and allow free sizing after starting', () => {
+  const cam = new Camera()
+  cam.width = 800
+  cam.height = 600
+  cam.view('Front', [a])
+  cam.update()
+  const anchor = a.vertices[4]
+  const from = cam.screen(vec(anchor))
+  const to = cam.screen(vec(anchor).add(new Vector3(-4.5, 0, 3.25)))
+  const box = drawShape(cam, 'Box', from, to, 0, anchor)
+  assert.ok(box.vertices.some((p) => vec(p).equals(vec(anchor))))
+  assert.ok(bounds([box]).box.min.distanceTo(new Vector3(-9.5, -5, 10)) < 1e-9)
+  assert.ok(bounds([box]).box.max.distanceTo(new Vector3(-5, -1.75, 13.25)) < 1e-9)
+})
 test('OBJ bundle includes paired materials and correctly offset indices', () => {
   const files = unzipSync(objArchive([a, b]))
   const obj = strFromU8(files['model.obj'])
@@ -134,4 +197,48 @@ test('OBJ bundle includes paired materials and correctly offset indices', () => 
   assert.match(obj, /usemtl c00ff00/)
   assert.match(obj, /f 12 11 10/)
   assert.match(strFromU8(files['model.mtl']), /newmtl c00ff00\nKd 0 1 0/)
+})
+test('OBJ ZIP import preserves separate objects, welds corners and restores painted faces', async () => {
+  const data = objArchive([{ ...a, paint: { 2: '#1e74c9' } }, b])
+  const parts = await importModel(new File([data], 'blocks.zip'))
+  assert.equal(parts.length, 2)
+  assert.equal(parts[0].vertices.length, 8)
+  assert.ok(Math.abs(volume(parts[0]) - 1000) < 1e-6)
+  assert.equal(parts[0].color, a.color)
+  assert.deepEqual(parts[0].paint, { 4: '#1e74c9', 5: '#1e74c9' })
+  assert.equal(parts[1].color, b.color)
+  assert.deepEqual(bounds([parts[1]]).center.toArray(), [5, 0, 5])
+})
+test('single-face STL and OBJ meshes can be saved and reopened', async () => {
+  const stl = `solid triangle
+    facet normal 0 0 1
+      outer loop
+        vertex 0 0 2
+        vertex 4 0 2
+        vertex 0 4 2
+      endloop
+    endfacet
+  endsolid triangle`
+  const obj = 'v 0 0 2\nv 4 0 2\nv 0 4 2\nf -3 -2 -1\n'
+  for (const file of [new File([stl], 'triangle.STL'), new File([obj], 'triangle.obj')]) {
+    const parts = await importModel(file)
+    const saved = parseProject(JSON.stringify({ ...project, parts }))
+    assert.deepEqual(saved.parts[0].vertices, [[0, 0, 2], [4, 0, 2], [0, 4, 2]])
+    assert.deepEqual(saved.parts[0].faces, [[0, 1, 2]])
+  }
+})
+test('importing the same project twice keeps groups and object identities independent', async () => {
+  const grouped = project.parts.map((p) => ({ ...p, group: 'blocks' }))
+  const file = new File([JSON.stringify({ ...project, parts: grouped })], 'blocks.formwork.json')
+  const first = await importModel(file)
+  const second = await importModel(file)
+  const parts = [...grouped, ...first, ...second]
+  assert.equal(parseProject(JSON.stringify({ ...project, parts })).parts.length, 6)
+  assert.equal(first[0].group, first[1].group)
+  assert.equal(new Set(parts.map((p) => p.group)).size, 3)
+})
+test('imports reject incomplete files and models without faces', async () => {
+  await assert.rejects(importModel(new File(['broken'], 'bad.stl')), /STL/)
+  await assert.rejects(importModel(new File(['v 1 2 3'], 'points.obj')), /No mesh faces/)
+  await assert.rejects(importModel(new File(['v 1 2 3\nf 1 2 3'], 'bad.obj')), /Invalid vertex/)
 })

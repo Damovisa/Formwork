@@ -108,7 +108,7 @@ export function Toolbar({
         {primitives.map((kind) => (
           <button
             key={kind}
-            title={`Draw ${kind.toLowerCase()} on the grid`}
+            title={`Draw ${kind.toLowerCase()} from the grid or a vertex`}
             aria-pressed={tool === kind}
             onClick={() => editor.use(tool === kind ? 'Select' : kind)}
           >

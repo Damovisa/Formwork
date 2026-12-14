@@ -15,7 +15,7 @@ import {
   WebGLRenderer,
 } from 'three'
 import { geometry } from '../model/geometry'
-import { bounds, type Part } from '../model/mesh'
+import { bounds, type Part, type Point } from '../model/mesh'
 import type { Editor } from '../editor/store'
 import { Camera } from './camera'
 import { compass, grid, handles, surface, theme } from './guides'
@@ -97,9 +97,9 @@ export class Renderer {
     )[0]
     if (!hit) return
     const item = this.meshes.get(hit.object.name)!
-    return { part: item.part, face: item.faces[hit.faceIndex!] }
+    return { part: item.part, face: item.faces[hit.faceIndex!], point: hit.point }
   }
-  draw() {
+  draw(anchor?: Point) {
     const { editor, cam, layers, dpr } = this
     cam.update()
     const parts = this.visible
@@ -143,7 +143,7 @@ export class Renderer {
     this.ground.position.set(center.x, center.y, -0.02)
     grid(surface(layers.base, cam.width, cam.height, dpr), cam, editor.state)
     this.renderer.render(this.scene, cam.camera)
-    this.axes = handles(surface(layers.overlay, cam.width, cam.height, dpr), cam, editor)
+    this.axes = handles(surface(layers.overlay, cam.width, cam.height, dpr), cam, editor, anchor)
     this.marks = compass(surface(layers.compass, 108, 108, dpr), cam)
   }
   destroy() {
