@@ -24,7 +24,7 @@ Use **Theme** beside Help to choose **Light**, **Dark** or **System**. System fo
 
 **Save** writes a versioned `.formwork.json` file with editable solids and negatives, groups, visibility and colors. **File > Open project** reads this format. Older projects open with all parts as solids. The camera and undo history are not stored.
 
-New, Open and Load sample ask before replacing your model. Choose **Cancel** to keep working or save first. Your browser may also warn you before you leave or reload the page with unsaved edits.
+New, Open and Load sample ask before replacing your model. In Formwork, choose **Replace** to continue, or choose **Cancel** or press **Esc** to keep working. Your browser may also warn you before you leave or reload the page with unsaved edits.
 
 **File > Import model** adds objects to the current project at their original coordinates. If the project already has objects, Formwork asks before adding more. The visible imports are selected and framed. Undo removes the whole import. Import a `.formwork.json` file to keep its editable parts, groups and colors, or choose a mesh:
 

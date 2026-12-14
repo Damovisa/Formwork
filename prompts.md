@@ -157,3 +157,16 @@ Can you create 4 more sample models? Change the "Load sample rocket" to an exten
 Also check that any time a model is going to be overwritten - either by loading or importing or starting a new one (or anything else I've missed) - that the user is warned and given an opportunity to cancel.
 
 When done and verified, commit and create a PR.
+
+## 2026-12-14 - Check blocked project confirmations
+
+Can you check the confirmations don't prevent loading or new or any of those things? Doesn't seem to work for me.
+
+## 2026-12-14 - Apply the confirmation fix on a new branch
+
+Can you apply that fix to a new branch off main?
+
+## 2026-12-14 - Open a pull request for in-app confirmations
+
+The user likes the state of the code.
+The user requested a PR.

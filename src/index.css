@@ -738,6 +738,18 @@ dialog::backdrop {
 dialog h2 {
   font-size: 19px;
 }
+.confirm-change {
+  overflow-wrap: anywhere;
+}
+.confirm-change p {
+  color: var(--cp-text);
+}
+.confirm-change > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
 dl {
   margin: 16px 0;
   font-size: 13px;
@@ -905,7 +917,7 @@ dd {
   .primary {
     margin: 0;
   }
-  .primary {
+  header .primary {
     font-size: 0;
     gap: 0;
   }
