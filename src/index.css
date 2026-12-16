@@ -130,6 +130,7 @@ button[aria-pressed='true']:hover,
   background: var(--cp-accent-soft);
 }
 button:focus-visible,
+select:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--cp-accent);
   outline-offset: 1px;
@@ -607,6 +608,59 @@ dialog p {
 .operation button {
   flex: 1;
 }
+.text-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.text-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 5px;
+}
+.text-controls button {
+  border: 1px solid var(--cp-border);
+}
+#font-face {
+  justify-content: space-between;
+}
+#font-face > span {
+  min-width: 0;
+}
+.font-preview {
+  width: 110px;
+  max-width: 100%;
+}
+.menu.font-menu {
+  position: relative;
+  min-width: max(190px, var(--radix-select-trigger-width));
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+}
+.font-menu .font-preview {
+  width: 128px;
+}
+.font-menu [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-control, 5px);
+  cursor: pointer;
+  outline: none;
+}
+.font-menu [data-state='checked'] {
+  color: var(--cp-accent-hover);
+}
+.font-menu [data-highlighted] {
+  background: var(--cp-accent-soft);
+}
+.switch.text-align button {
+  flex: 1;
+  padding: 0 4px;
+}
 .switch button {
   font-size: 12px;
   font-weight: 600;
@@ -818,7 +872,7 @@ dd {
 }
 @media (max-width: 1040px) {
   .shapes {
-    left: min(48%, calc(100% - 320px));
+    left: 50%;
     padding: 4px;
   }
   .shapes [data-orientation='vertical'] {
@@ -841,6 +895,11 @@ dd {
   header {
     padding: 0 10px;
     gap: 3px;
+  }
+}
+@media (min-width: 791px) and (max-width: 960px) {
+  main:has(aside) .compass {
+    top: 96px;
   }
 }
 @media (max-width: 790px) {
@@ -1132,13 +1191,23 @@ html[data-style='glass'][data-theme='dark'] .switch button[aria-pressed='true'] 
   html[data-style='glass'] main:has(aside) .zoom {
     right: 332px;
   }
-  html[data-style='glass'] #root:has(aside) footer {
+  html[data-style='glass'] #root:has(aside) footer,
+  html[data-style='glass'] main:has(aside) .shapes {
     left: calc(50% - 157px);
   }
 }
-@media (min-width: 1041px) {
-  html[data-style='glass'] main:has(aside) .shapes {
-    left: calc(50% - 157px);
+@media (max-width: 1100px) {
+  html[data-style='glass'] main:has(aside) .compass {
+    top: 166px;
+  }
+}
+@media (max-width: 790px) {
+  html[data-style='glass'] .compass,
+  html[data-style='glass'] aside {
+    top: 166px;
+  }
+  html[data-style='glass'] .expand {
+    top: 316px;
   }
 }
 @media (max-width: 1040px) {
@@ -1360,7 +1429,7 @@ html[data-style='studio'] .swatches button {
     font-size: 10px;
   }
 }
-@container (max-width: 850px) {
+@container (max-width: 910px) {
   html[data-style='studio'] .shapes button {
     width: 46px;
   }

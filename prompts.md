@@ -170,3 +170,36 @@ Can you apply that fix to a new branch off main?
 
 The user likes the state of the code.
 The user requested a PR.
+
+## 2026-12-16 - Extruded text shapes
+
+Can you add the ability to render extruded text as a "shape"? I should be able to place it against a surface and provide the text. It should be treated as a single shape rather than multiple, even if the letters are separated. I should also be able to modify the font size, and the thickness of the extrusion, and modify the text. The placement of the text should default to the center (vertically and horizontally) of the surface it's attached to, however I should be able to change it to left or right aligned, and top or bottom vertically, with an offset for each.
+
+## 2026-12-16 - Run Formwork locally
+
+can you run it locally so I can try it?
+
+## 2026-12-16 - Rotate text on its surface
+
+I need to be able to rotate it as well. When rotated, the centre, top, etc. should be relative to the direction of the text.
+
+## 2026-12-16 - Text fonts and styles
+
+I also want to be able to change the font face, bold, and italic
+
+## 2026-12-16 - Expand the font picker
+
+Great, can you add a few more fonts? Like 10 total.
+
+## 2026-12-16 - Preview typefaces in the font dropdown
+
+Can you change the font dropdown so the font for the text for each is visible? e.g. in the dropdown, Oswald is actually in the Oswald font.
+
+## 2026-12-16 - Font source
+
+Are the fonts ones that are installed on the person's computer or are they embedded somehow?
+
+## 2026-12-16 - Open an extruded text pull request
+
+The user likes the state of the code.
+The user requested a PR.

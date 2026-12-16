@@ -1,11 +1,11 @@
-import { id, type Part, type Primitive, type Project } from '../model/mesh'
+import { id, vec, type Part, type Primitive, type Project } from '../model/mesh'
 import { append, chosen, duplicate, modify, selected, type Edit } from '../model/commands'
 import { loadKernel } from './wasm'
 import { union } from '../model/union'
 
 export const tools = ['Select', 'Move', 'Rotate', 'Scale', 'Vertex', 'Face', 'Pan'] as const
 export const shortcuts = ['V', 'M', 'R', 'S', 'E', 'P', 'H']
-export type Tool = (typeof tools)[number] | Primitive
+export type Tool = (typeof tools)[number] | Primitive | 'Text'
 export const themes = ['system', 'light', 'dark'] as const
 export type Theme = (typeof themes)[number]
 export const styles = ['glass', 'classic', 'studio'] as const
@@ -140,7 +140,15 @@ export class Editor {
   }
   setNegative(negative: boolean) {
     if (!chosen(this.edit).some((p) => !!p.negative !== negative)) return
-    this.commit(modify(this.edit, (p) => ({ ...p, negative })))
+    this.commit(
+      modify(this.edit, (p) => {
+        if (!!p.negative === negative) return p
+        if (!p.text) return { ...p, negative }
+        const depth = negative ? -p.text.thickness : p.text.thickness
+        const delta = vec(p.text.normal).multiplyScalar(depth)
+        return { ...p, negative, vertices: p.vertices.map((v) => vec(v).add(delta).toArray()) }
+      }),
+    )
   }
   paint(color: string) {
     const { face } = this.state.selection
