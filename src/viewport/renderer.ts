@@ -127,7 +127,13 @@ export class Renderer {
     const item = this.meshes.get(hit.object.name)!
     const index = item.faces[hit.faceIndex!]
     const face = index < item.source.faces.length ? index : undefined
-    return { part: item.source, face, point: hit.point }
+    return {
+      part: item.source,
+      face,
+      point: hit.point,
+      mesh: item.part,
+      meshFace: item.part === item.source ? index : hit.faceIndex!,
+    }
   }
   private evaluate(parts: Part[]) {
     const inputs = this.editor.state.project.parts

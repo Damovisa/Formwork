@@ -1,14 +1,18 @@
 import { useEffect, useRef } from 'react'
 import {
+  Bold,
   Check,
   ChevronDown,
   Copy,
   Eye,
   EyeOff,
   Group,
+  Italic,
   Layers3,
   MoreHorizontal,
   PanelRightClose,
+  RotateCcw,
+  RotateCw,
   Trash2,
 } from 'lucide-react'
 import { Vector3 } from 'three'
@@ -17,15 +21,57 @@ import {
   bounds,
   dimensions,
   faceColor,
+  horizontal,
   round,
+  vertical,
   type Axis,
   type Part,
   type Point,
+  type TextShape,
 } from '../model/mesh'
 import { chosen, modify, move, pivot, rotate, sizeTo } from '../model/commands'
+import { renderText } from '../model/text'
 import { palette } from '../model/primitives'
 import { tools, type Editor } from '../editor/store'
 import { Alignment } from './Alignment'
+import { FontPicker } from './FontPicker'
+
+function NumberInput({
+  label,
+  value,
+  change,
+  className,
+}: {
+  label: string
+  value: number
+  change: (value: number) => void
+  className?: string
+}) {
+  const shown = round(value)
+  return (
+    <input
+      aria-label={label}
+      className={className}
+      type="number"
+      step="any"
+      key={shown}
+      defaultValue={shown}
+      onFocus={(e) => e.target.select()}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') {
+          e.currentTarget.value = String(shown)
+          e.currentTarget.blur()
+        }
+      }}
+      onBlur={(e) => {
+        const n = e.target.valueAsNumber
+        if (Number.isFinite(n) && n !== shown) change(n)
+        e.target.value = String(shown)
+      }}
+    />
+  )
+}
 
 function Triple({
   label,
@@ -48,30 +94,124 @@ function Triple({
         {dimensions.map((i) => (
           <label key={i}>
             <b>{axes[i]}</b>
-            <input
-              aria-label={`${label} ${axes[i]}`}
-              type="number"
-              step="any"
-              key={round(values[i])}
-              defaultValue={round(values[i])}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') e.currentTarget.blur()
-                if (e.key === 'Escape') {
-                  e.currentTarget.value = String(round(values[i]))
-                  e.currentTarget.blur()
-                }
-              }}
-              onBlur={(e) => {
-                const n = e.target.valueAsNumber
-                if (Number.isFinite(n) && n !== round(values[i])) change(i, n)
-                e.target.value = String(round(values[i]))
-              }}
-            />
+            <NumberInput label={`${label} ${axes[i]}`} value={values[i]} change={(n) => change(i, n)} />
           </label>
         ))}
       </div>
     </div>
+  )
+}
+function TextProperties({ editor, text }: { editor: Editor; text: TextShape }) {
+  const angle = text.rotation ?? 0
+  function turn(degrees: number) {
+    editor.commit(rotate(editor.edit, undefined, degrees))
+  }
+  function change(patch: Partial<TextShape>) {
+    try {
+      editor.commit(modify(editor.edit, (p) => (p.text ? renderText(p, { ...p.text, ...patch }) : p)))
+    } catch (error) {
+      editor.notify(error instanceof Error ? error.message : String(error))
+    }
+  }
+  function number(label: string, key: 'fontSize' | 'thickness' | 'offsetX' | 'offsetY') {
+    return (
+      <label className="field">
+        <span className="label">
+          {label}
+          <span>mm</span>
+        </span>
+        <NumberInput
+          label={label}
+          className="name"
+          value={text[key]}
+          change={(n) => change({ [key]: n })}
+        />
+      </label>
+    )
+  }
+  return (
+    <>
+      <div className="field">
+        <label className="label" htmlFor="text-value">
+          Text
+        </label>
+        <input
+          id="text-value"
+          className="name"
+          key={text.value}
+          defaultValue={text.value}
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') {
+              e.currentTarget.value = text.value
+              e.currentTarget.blur()
+            }
+          }}
+          onBlur={(e) => {
+            if (e.target.value !== text.value) change({ value: e.target.value })
+            e.target.value = text.value
+          }}
+        />
+      </div>
+      <div className="field">
+        <label className="label" htmlFor="font-face">Font</label>
+        <div className="text-controls">
+          <FontPicker value={text.font ?? 'Helvetiker'} change={(font) => change({ font })} />
+          <button title="Bold" aria-pressed={!!text.bold} onClick={() => change({ bold: !text.bold })}>
+            <Bold size={16} />
+          </button>
+          <button title="Italic" aria-pressed={!!text.italic} onClick={() => change({ italic: !text.italic })}>
+            <Italic size={16} />
+          </button>
+        </div>
+      </div>
+      <div className="text-pair">
+        {number('Font size', 'fontSize')}
+        {number('Thickness', 'thickness')}
+      </div>
+      <div className="field">
+        <div className="label">Text rotation<span>degrees</span></div>
+        <div className="text-controls">
+          <NumberInput
+            label="Text rotation"
+            className="name"
+            value={angle}
+            change={(n) => turn(n - angle)}
+          />
+          <button title="Rotate text 90° counterclockwise" onClick={() => turn(90)}>
+            <RotateCcw size={16} />
+          </button>
+          <button title="Rotate text 90° clockwise" onClick={() => turn(-90)}>
+            <RotateCw size={16} />
+          </button>
+        </div>
+      </div>
+      {(['horizontal', 'vertical'] as const).map((axis) => {
+        const label = axis === 'horizontal' ? 'Horizontal' : 'Vertical'
+        const choices = axis === 'horizontal' ? horizontal : vertical
+        return (
+          <div key={axis} className="field">
+            <div className="label">{label}</div>
+            <div className="switch text-align" role="group" aria-label={`${label} alignment`}>
+              {choices.map((choice) => (
+                <button
+                  key={choice}
+                  aria-pressed={text[axis] === choice}
+                  onClick={() => change({ [axis]: choice })}
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      <div className="text-pair">
+        {number('X offset', 'offsetX')}
+        {number('Y offset', 'offsetY')}
+      </div>
+    </>
   )
 }
 function ColorPicker({ editor, parts }: { editor: Editor; parts: Part[] }) {
@@ -256,8 +396,12 @@ export function Inspector({ editor, collapse }: { editor: Editor; collapse: () =
             <p>Select an object to change its size, position, or color.</p>
           ) : (
             <>
+              {parts.length === 1 && first.text && (
+                <label className="label" htmlFor="object-name">Object name</label>
+              )}
               {parts.length === 1 ? (
                 <input
+                  id="object-name"
                   aria-label="Object name"
                   className="name"
                   key={first.id + first.name}
@@ -299,6 +443,10 @@ export function Inspector({ editor, collapse }: { editor: Editor; collapse: () =
                 </div>
               )}
               <Alignment editor={editor} />
+              {parts.length === 1 && first.text && tool !== 'Vertex' && tool !== 'Face' && (
+                <TextProperties key={first.id} editor={editor} text={first.text} />
+              )}
+              {tool === 'Vertex' && first.text && <p>Moving a vertex turns text into a mesh.</p>}
               {tool === 'Vertex' && !vertex ? (
                 <p>Pick a vertex, then drag it or use its axis handles.</p>
               ) : (

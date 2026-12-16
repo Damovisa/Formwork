@@ -149,12 +149,19 @@ export default function App() {
   useLayoutEffect(() => {
     let vp: ReturnType<typeof attach>
     try {
-      vp = attach(editor, {
-        base: base.current!,
-        webgl: webgl.current!,
-        overlay: overlay.current!,
-        compass: compass.current!,
-      })
+      vp = attach(
+        editor,
+        {
+          base: base.current!,
+          webgl: webgl.current!,
+          overlay: overlay.current!,
+          compass: compass.current!,
+        },
+        () => {
+          setCollapsed(false)
+          requestAnimationFrame(() => document.getElementById('text-value')?.focus())
+        },
+      )
     } catch (e) {
       editor.update({
         viewError: `The 3D view could not start. Use a WebGL 2 browser with graphics acceleration. ${e instanceof Error ? e.message : String(e)}`,
@@ -321,7 +328,9 @@ export default function App() {
                 busy ||
                 message ||
                 cutError ||
-                `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Shift for equal dimensions or Alt to skip snapping.`}
+                (tool === 'Text'
+                  ? 'Click a surface to place text. Drag to orbit.'
+                  : `Drag to draw a ${drawNegative ? 'negative ' : ''}${tool.toLowerCase()}. Hold Shift for equal dimensions or Alt to skip snapping.`)}
             </div>
           )}
         </div>
@@ -333,7 +342,7 @@ export default function App() {
         <span>Space + drag to pan</span>
         <span>Scroll to zoom</span>
         <Separator orientation="vertical" />
-        <span>{hint ? hints[hint] : 'Drag from the grid or a vertex'}</span>
+        <span>{hint ? hints[hint] : tool === 'Text' ? 'Click a surface' : 'Drag from the grid or a vertex'}</span>
         <div className="grow" />
         <span>Alt / Option for free movement</span>
       </footer>

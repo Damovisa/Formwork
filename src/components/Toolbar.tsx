@@ -19,7 +19,7 @@ import { tools, shortcuts, openMenu, type Editor } from '../editor/store'
 import type { Viewport } from '../viewport/gestures'
 import { Separator } from './ui/separator'
 
-export function ShapeIcon({ kind }: { kind: Primitive }) {
+export function ShapeIcon({ kind }: { kind: Primitive | 'Text' }) {
   const light = 'var(--cp-surface)',
     shade = 'var(--cp-border-strong)',
     mid = 'var(--cp-border)'
@@ -74,6 +74,13 @@ export function ShapeIcon({ kind }: { kind: Primitive }) {
         />
       </>
     ),
+    Text: (
+      <>
+        <path fill={shade} d="M5 5h20l3 3v6h-7v14h-6l-3-3V14H8l-3-3Z" />
+        <path fill={light} d="M5 5h20v6h-7v14h-6V11H5Z" />
+        <path fill={mid} d="M18 11l3 3v14l-3-3Z" />
+      </>
+    ),
   }
   return (
     <svg
@@ -105,10 +112,14 @@ export function Toolbar({
   return (
     <>
       <nav aria-label="Draw shapes" className="shapes floating">
-        {primitives.map((kind) => (
+        {([...primitives, 'Text'] as const).map((kind) => (
           <button
             key={kind}
-            title={`Draw ${kind.toLowerCase()} from the grid or a vertex`}
+            title={
+              kind === 'Text'
+                ? 'Place text on a surface'
+                : `Draw ${kind.toLowerCase()} from the grid or a vertex`
+            }
             aria-pressed={tool === kind}
             onClick={() => editor.use(tool === kind ? 'Select' : kind)}
           >

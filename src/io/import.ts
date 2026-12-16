@@ -15,20 +15,9 @@ import { MTLLoader } from 'three/addons/loaders/MTLLoader.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { STLLoader } from 'three/addons/loaders/STLLoader.js'
 import { strFromU8, unzipSync } from 'fflate'
-import { id, makePart, type Part, type Point } from '../model/mesh'
+import { makePart, type Part, type Point } from '../model/mesh'
+import { reidentify } from '../model/commands'
 import { parseProject } from './files'
-
-function projectParts(text: string) {
-  const groups = new Map<string, string>()
-  return parseProject(text).parts.map((part) => {
-    if (part.group) {
-      if (!groups.has(part.group)) groups.set(part.group, id())
-      part.group = groups.get(part.group)
-    }
-    part.id = id()
-    return part
-  })
-}
 
 function objBundle(data: ArrayBuffer) {
   let total = 0
@@ -144,7 +133,7 @@ function meshPart(mesh: Mesh, world: Matrix4, name: string) {
 
 export async function importModel(file: File): Promise<Part[]> {
   if (/\.json$/i.test(file.name)) {
-    const parts = projectParts(await file.text())
+    const parts = reidentify(parseProject(await file.text()).parts)
     if (!parts.length) throw new Error('This project is empty.')
     return parts
   }

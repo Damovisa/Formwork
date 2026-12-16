@@ -12,6 +12,7 @@ import {
   type Primitive,
 } from '../model/mesh'
 import { primitive } from '../model/primitives'
+import { placeText } from '../model/text'
 import { tools, type Editor } from '../editor/store'
 import { Camera, unit, type View } from './camera'
 import { Renderer, type Canvases } from './renderer'
@@ -89,7 +90,7 @@ export function drawShape(
   center[k] = (anchor?.[k] ?? 0) + size[k] / 2
   return primitive(kind, center, size, '#629ada', anchor)
 }
-export function attach(editor: Editor, layers: Canvases) {
+export function attach(editor: Editor, layers: Canvases, onTextPlaced: () => void) {
   const renderer = new Renderer(editor, layers)
   const cam = renderer.cam,
     canvas = layers.overlay,
@@ -199,6 +200,7 @@ export function attach(editor: Editor, layers: Canvases) {
     'pointerdown',
     (e) => {
       if (e.button === 2 || drag || editor.state.busy || (e.ctrlKey && e.button === 0)) return
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
       const start = local(e, canvas),
         { tool } = editor.state
       const axis = axisAt(start)
@@ -219,6 +221,7 @@ export function attach(editor: Editor, layers: Canvases) {
         showAnchor(drag.anchor)
       }
       if (e.button === 1 || space || tool === 'Pan') return begin('pan')
+      if (tool === 'Text') return begin('orbit')
       const shape = primitives.find((s) => s === tool)
       if (shape) return begin('draw', shape)
       if (axis !== undefined)
@@ -256,7 +259,7 @@ export function attach(editor: Editor, layers: Canvases) {
     const delta = point.clone().sub(start)
     const dir = axis === undefined ? null : cam.direction(axis)
     const length = dir ? dir.dot(delta) / Math.max(0.01, dir.lengthSq()) : delta.x - delta.y
-    if (mode === 'rotate') return rotate(edit, axis ?? 2, snap(length * 0.65, step ? 5 : 0))
+    if (mode === 'rotate') return rotate(edit, axis, snap(length * 0.65, step ? 5 : 0))
     if (mode === 'scale') {
       const size = bounds(chosen(edit)).size.toArray()
       const factor = Math.max(0.01, 1 + length / 100)
@@ -278,7 +281,7 @@ export function attach(editor: Editor, layers: Canvases) {
       if (!drag) {
         const { tool } = editor.state
         const drawing = !tools.some((t) => t === tool)
-        showAnchor(!space && drawing ? snapTarget(p, e.altKey) : undefined)
+        showAnchor(!space && drawing && tool !== 'Text' ? snapTarget(p, e.altKey) : undefined)
         canvas.style.cursor =
           space || tool === 'Pan'
             ? 'grab'
@@ -317,6 +320,19 @@ export function attach(editor: Editor, layers: Canvases) {
       showAnchor()
       canvas.style.cursor = ''
       if (d.mode === 'orbit' || d.mode === 'pan') {
+        if (d.mode === 'orbit' && !d.changed && editor.state.tool === 'Text') {
+          const hit = renderer.pickSurface(d.start)
+          if (!hit) return editor.notify('Click a surface to place text.')
+          try {
+            const part = placeText(hit.mesh, hit.meshFace, editor.state.drawNegative)
+            editor.commit(append(editor.edit, [part]))
+            editor.use('Select')
+            onTextPlaced()
+          } catch (error) {
+            editor.notify(error instanceof Error ? error.message : String(error))
+          }
+          return
+        }
         if (d.mode === 'orbit' && !d.changed) editor.select()
         return
       }

@@ -5,8 +5,11 @@ import { Vector2, Vector3 } from 'three'
 import { strFromU8, unzipSync } from 'fflate'
 import { primitive } from '../src/model/primitives'
 import { samples } from '../src/model/example'
-import { bounds, dimensions, faceColor, primitives, triangles, vec, type Part } from '../src/model/mesh'
-import { align, alignments, matchSize, move, selected } from '../src/model/commands'
+import {
+  bounds, dimensions, faceColor, horizontal, primitives, triangles, typefaces, vec, vertical, type Part,
+} from '../src/model/mesh'
+import { align, alignments, matchSize, move, rotate, selected, sizeTo } from '../src/model/commands'
+import { placeText, renderText } from '../src/model/text'
 import { cutParts, union } from '../src/model/union'
 import { Editor } from '../src/editor/store'
 import { objArchive, parseProject } from '../src/io/files'
@@ -221,6 +224,145 @@ test('primitives are closed, outward facing and honor all three dimensions', () 
     assertSolid(p)
     assert.deepEqual(bounds([p]).size.toArray().map(Math.round), [10, 20, 30], kind)
   }
+})
+test('separated letters, counters and dots make one editable solid or engraving', async () => {
+  const api = await Module()
+  api.setup()
+  const label = placeText(a, 1)
+  assert.ok(label.text)
+  const changed = renderText(label, { ...label.text, value: 'O i', fontSize: 3, thickness: 0.75 })
+  assertSolid(changed)
+  assert.equal(changed.id, label.id)
+  const { box, center } = bounds([changed])
+  assert.deepEqual(center.toArray(), [0, 0, 10.375])
+  assert.equal(box.min.z, 10)
+  assert.equal(box.max.z, 10.75)
+  assert.ok(Math.abs(volume(union(api, [a, changed])) - volume(a) - volume(changed)) < 1e-4)
+  const editor = new Editor({ ...project, parts: [a, changed] })
+  editor.select(changed)
+  editor.setNegative(true)
+  const [cut] = cutParts(api, editor.state.project.parts)
+  assert.ok(Math.abs(volume(cut.mesh) - volume(a) + volume(changed)) < 1e-4)
+  editor.history()
+  assert.equal(editor.state.project.parts[1], changed)
+  assert.throws(() => renderText(label, { ...label.text!, value: '   ' }), /Enter some text/)
+})
+test('layout aligns the visible text bounds on both axes of a vertical face after edits', () => {
+  const label = placeText(a, 2)
+  assert.ok(label.text)
+  for (const h of horizontal) {
+    for (const v of vertical) {
+      for (const [value, fontSize] of [['Hi', 2], ['W g', 3]] as const) {
+        const part = renderText(label, {
+          ...label.text, value, fontSize, horizontal: h, vertical: v,
+          offsetX: 0.5, offsetY: 1.25, thickness: 0.8,
+        })
+        const { box, center } = bounds([part])
+        assert.equal(box.min.y, -5.8)
+        assert.equal(box.max.y, -5)
+        assert.equal({ Left: box.min.x + 5, Center: center.x, Right: 5 - box.max.x }[h], 0.5)
+        assert.equal({ Bottom: box.min.z, Center: center.z - 5, Top: 10 - box.max.z }[v], 1.25)
+      }
+    }
+  }
+})
+test('triangulated surfaces use the connected patch, not the hit triangle or a separate shell', () => {
+  const mesh: Part = {
+    ...a, kind: 'Mesh',
+    vertices: [[0, 0, 0], [4, 0, 0], [4, 4, 4], [0, 4, 4], [10, 0, 0], [14, 0, 0], [10, 4, 4]],
+    faces: [[0, 1, 2], [0, 2, 3], [4, 5, 6]],
+  }
+  const normal = new Vector3(0, -1, 1).normalize()
+  const label = placeText(mesh, 0)
+  assert.ok(label.text)
+  assert.ok(vec(label.text.center).distanceTo(new Vector3(2, 2, 2)) < 1e-8)
+  assert.ok(label.vertices.every((p) => {
+    const depth = vec(p).dot(normal)
+    return Math.abs(depth) < 1e-8 || Math.abs(depth - label.text!.thickness) < 1e-8
+  }))
+})
+test('text aligns to the edges of a rotated rectangle, not its world bounding box', () => {
+  const angle = Math.PI / 6
+  const [host] = rotate(selected(project, [a]), 2, 30).project.parts
+  const label = placeText(host, 1)
+  assert.ok(label.text)
+  const left = renderText(label, { ...label.text, horizontal: 'Left', offsetX: 0.25 })
+  const right = new Vector3(Math.cos(angle), Math.sin(angle), 0)
+  const min = Math.min(...left.vertices.map((p) => vec(p).dot(right)))
+  assert.ok(Math.abs(min + 4.75) < 1e-8)
+})
+test('turning text on a vertical face rotates alignment and offsets without detaching', () => {
+  const host = primitive('Box', [0, 0, 5], [30, 4, 10], '#123456')
+  const label = placeText(host, 2)
+  assert.ok(label.text)
+  const text = renderText(label, {
+    ...label.text, value: 'Hi', fontSize: 2, horizontal: 'Right', vertical: 'Top',
+    offsetX: 1.5, offsetY: 2, thickness: 0.75,
+  })
+  const edit = selected({ ...project, parts: [host, text] }, [text])
+  const turned = rotate(edit, undefined, 90)
+  const part = turned.project.parts[1]
+  const { box } = bounds([part])
+  assert.equal(part.text?.host, host.id)
+  assert.equal(part.text?.rotation, 90)
+  assert.ok(Math.abs(box.min.x + 13) < 1e-8)
+  assert.ok(Math.abs(box.max.z - 8.5) < 1e-8)
+  assert.equal(box.max.y, -2)
+  assert.equal(box.min.y, -2.75)
+  const restored = rotate(turned, 1, 90).project.parts[1]
+  assert.ok(restored.vertices.every((v, i) => vec(v).distanceTo(vec(text.vertices[i])) < 1e-8))
+})
+test('arbitrary turns measure a triangular surface in the new reading direction', () => {
+  const host: Part = { ...a, kind: 'Mesh', vertices: [[0, 0, 0], [12, 0, 0], [0, 6, 0]], faces: [[0, 1, 2]] }
+  const label = placeText(host, 0)
+  const edit = selected({ ...project, parts: [host, label] }, [label])
+  const turned = rotate(rotate(edit, undefined, 15), undefined, 30)
+  const part = parseProject(JSON.stringify(turned.project)).parts[1]
+  assert.ok(part.text)
+  const styled = renderText(part, { ...part.text, value: 'B', font: 'Gentilis', italic: true, offsetX: 1 })
+  const right = new Vector3(1, 1, 0).normalize()
+  const distances = styled.vertices.map((p) => vec(p).dot(right))
+  const midpoint = (Math.min(...distances) + Math.max(...distances)) / 2
+  assert.ok(Math.abs(midpoint - (6 / Math.SQRT2 + 1)) < 1e-7)
+})
+test('font, weight and slant change the mesh and preserve the same aligned, editable shape', () => {
+  const label = placeText(a, 1)
+  assert.ok(label.text)
+  const widths = new Set<number>()
+  for (const font of typefaces) {
+    for (const bold of [false, true]) {
+      for (const italic of [false, true]) {
+        const part = renderText(label, {
+          ...label.text, value: 'f # O', font, bold, italic, fontSize: 2, horizontal: 'Left', offsetX: 1,
+        })
+        assertSolid(part)
+        assert.equal(part.id, label.id)
+        const { size, box } = bounds([part])
+        widths.add(size.x)
+        assert.ok(Math.abs(box.min.x + 4) < 1e-8)
+        const saved = parseProject(JSON.stringify({ ...project, parts: [a, part] })).parts[1]
+        assert.equal(saved.text?.font, font)
+        assert.equal(saved.text?.bold, bold)
+        assert.equal(saved.text?.italic, italic)
+      }
+    }
+  }
+  assert.equal(widths.size, typefaces.length * 4)
+})
+test('saved and imported text follows its own host and retains its layout through transforms', async () => {
+  const label = placeText(a, 1)
+  const json = JSON.stringify({ ...project, parts: [a, label] })
+  const [host, text] = await importModel(new File([json], 'sign.formwork.json'))
+  assert.notEqual(host.id, a.id)
+  assert.equal(text.text?.host, host.id)
+  const edit = selected({ ...project, parts: [a, label, host, text] }, [host])
+  const moved = move(rotate(sizeTo(edit, [15, 20, 10]), 0, 45), new Vector3(3, 5, 7))
+  assert.equal(moved.project.parts[1], label)
+  const saved = parseProject(JSON.stringify(moved.project)).parts[3]
+  assert.ok(saved.text)
+  const rebuilt = renderText(saved, saved.text)
+  assert.ok(rebuilt.vertices.every((p, i) => vec(p).distanceTo(vec(saved.vertices[i])) < 1e-8))
+  assert.ok(vec(saved.text.center).distanceTo(new Vector3(3, 5 - 5 / Math.SQRT2, 12 + 5 / Math.SQRT2)) < 1e-8)
 })
 test('movement, grouping, vertex edits, face color and undo are independent', () => {
   const e = new Editor(project)

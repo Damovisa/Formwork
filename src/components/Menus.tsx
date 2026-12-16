@@ -361,6 +361,10 @@ export function Help({ close }: { close: () => void }) {
         for a 20 mm shape. Set its height in Size, or use Scale.
       </p>
       <p>
+        Choose Text, click a surface and type. Press Enter to apply. Change the font, style,
+        size and thickness in Properties. Text rotation turns the alignment and offsets with the letters.
+      </p>
+      <p>
         Turn on Negative beside the shapes to draw cuts, or switch a part to Negative in Properties.
         Drag its dashed outline to move it. Turn off Negative outlines in Grid settings to keep the cut
         without the outline. Hide the negative in Objects to turn off the cut. Save keeps negatives
